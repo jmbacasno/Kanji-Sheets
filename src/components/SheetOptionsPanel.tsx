@@ -4,6 +4,7 @@ import {
   type GridStyle,
   type PaperSize,
   type PracticeSheetOptions,
+  type TraceGuideMode,
 } from '@/types/sheet';
 import { cn } from '@/utils/cn';
 
@@ -125,75 +126,74 @@ export function SheetOptionsPanel({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <SegmentedControl<PaperSize>
-          label="Paper size"
-          value={options.paperSize}
-          items={[
-            { value: 'a4', label: 'A4' },
-            { value: 'letter', label: 'US Letter' },
-          ]}
-          onSelect={(v) => onChange('paperSize', v)}
-        />
+      <SegmentedControl<PaperSize>
+        label="Paper size"
+        value={options.paperSize}
+        items={[
+          { value: 'a4', label: 'A4' },
+          { value: 'letter', label: 'US Letter' },
+          { value: 'legal', label: 'Legal' },
+        ]}
+        onSelect={(v) => onChange('paperSize', v)}
+      />
 
-        <SegmentedControl<GridStyle>
-          label="Guide lines"
-          value={options.gridStyle}
-          items={[
-            { value: 'crosshair', label: 'Cross' },
-            { value: 'dotted', label: 'Dots' },
-            { value: 'blank', label: 'Blank' },
-          ]}
-          onSelect={(v) => onChange('gridStyle', v)}
-        />
-      </div>
+      <SegmentedControl<GridStyle>
+        label="Guide lines"
+        value={options.gridStyle}
+        items={[
+          { value: 'crosshair', label: 'Cross' },
+          { value: 'line', label: 'Line' },
+          { value: 'dotted', label: 'Dots' },
+          { value: 'blank', label: 'Blank' },
+        ]}
+        onSelect={(v) => onChange('gridStyle', v)}
+      />
 
-      <SegmentedControl<1 | 2 | 3>
+      <SegmentedControl<1 | 2 | 3 | 4 | 5>
         label="Practice rows per kanji"
         value={options.rowsPerKanji}
         items={[
-          { value: 1, label: '1 row' },
-          { value: 2, label: '2 rows' },
-          { value: 3, label: '3 rows' },
+          { value: 1, label: '1' },
+          { value: 2, label: '2' },
+          { value: 3, label: '3' },
+          { value: 4, label: '4' },
+          { value: 5, label: '5' },
         ]}
         onSelect={(v) => onChange('rowsPerKanji', v)}
       />
 
-      <div className="grid grid-cols-2 gap-3">
-        <SegmentedControl<8 | 10 | 12>
-          label="Boxes per row"
-          value={options.boxesPerRow}
-          items={[
-            { value: 8, label: '8' },
-            { value: 10, label: '10' },
-            { value: 12, label: '12' },
-          ]}
-          onSelect={(v) => onChange('boxesPerRow', v)}
-        />
+      <SegmentedControl<8 | 10 | 12>
+        label="Box size"
+        value={options.boxesPerRow}
+        items={[
+          { value: 12, label: 'Small' },
+          { value: 10, label: 'Medium' },
+          { value: 8, label: 'Large' },
+        ]}
+        onSelect={(v) => onChange('boxesPerRow', v)}
+      />
 
-        <SegmentedControl<0 | 2 | 3 | 4>
-          label="Trace guides"
-          value={options.traceCount}
-          items={[
-            { value: 0, label: '0' },
-            { value: 2, label: '2' },
-            { value: 3, label: '3' },
-            { value: 4, label: '4' },
-          ]}
-          onSelect={(v) => onChange('traceCount', v)}
-        />
-      </div>
+      <SegmentedControl<TraceGuideMode>
+        label="Trace guide"
+        value={options.traceGuide}
+        items={[
+          { value: 'none', label: 'None' },
+          { value: '3', label: '3' },
+          { value: 'row', label: 'Whole row' },
+        ]}
+        onSelect={(v) => onChange('traceGuide', v)}
+      />
 
       <div className="divide-y divide-border border-t border-border pt-1">
         <ToggleRow
-          label="Stroke order strip"
-          description="Step-by-step KanjiVG diagrams above each practice grid."
-          checked={options.showStrokeOrder}
-          onToggle={(v) => onChange('showStrokeOrder', v)}
+          label="Name & date line"
+          description="Show blank Name and Date fields in the sheet header."
+          checked={options.showNameDate}
+          onToggle={(v) => onChange('showNameDate', v)}
         />
         <ToggleRow
-          label="Readings & meaning"
-          description="Show English meanings, On'yomi, Kun'yomi, and stroke count."
+          label="Readings"
+          description="Show On'yomi (音) and Kun'yomi (訓) readings."
           checked={options.showReadings}
           onToggle={(v) => onChange('showReadings', v)}
         />
@@ -204,10 +204,10 @@ export function SheetOptionsPanel({
           onToggle={(v) => onChange('showExampleWord', v)}
         />
         <ToggleRow
-          label="Name & date line"
-          description="Show blank Name and Date fields in the sheet header."
-          checked={options.showNameDate}
-          onToggle={(v) => onChange('showNameDate', v)}
+          label="Stroke order"
+          description="Step-by-step KanjiVG diagrams above each practice grid."
+          checked={options.showStrokeOrder}
+          onToggle={(v) => onChange('showStrokeOrder', v)}
         />
       </div>
 

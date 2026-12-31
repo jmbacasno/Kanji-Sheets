@@ -17,7 +17,6 @@ import {
   type PracticeSheetOptions,
 } from '@/types/sheet';
 import {
-  formatGradeLabel,
   getSheetLayoutMetrics,
   paginatePracticeSheet,
 } from '@/utils/paginatePracticeSheet';
@@ -54,11 +53,11 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1.2,
     borderBottomColor: C.ink,
-    paddingBottom: pt(2),
+    paddingBottom: pt(2.4),
     marginBottom: pt(3.2),
   },
   headerTitle: {
@@ -69,28 +68,29 @@ const styles = StyleSheet.create({
     maxWidth: '58%',
   },
   headerFields: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: pt(4),
+    flexDirection: 'column',
+    gap: pt(1.8),
   },
   headerFieldGroup: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: pt(1.2),
+    gap: pt(1.8),
   },
   headerFieldLabel: {
     fontFamily: 'Zen Maru Gothic',
     fontSize: pt(2.6),
     color: C.muted,
+    width: pt(9.5),
+    textAlign: 'left',
   },
   headerLineName: {
-    width: pt(30),
+    width: pt(52),
     borderBottomWidth: 0.65,
     borderBottomColor: C.border,
     marginBottom: pt(0.3),
   },
   headerLineDate: {
-    width: pt(20),
+    width: pt(52),
     borderBottomWidth: 0.65,
     borderBottomColor: C.border,
     marginBottom: pt(0.3),
@@ -188,6 +188,26 @@ function PdfGuideLines({ gridStyle }: { gridStyle: GridStyle }) {
     );
   }
 
+  if (gridStyle === 'line') {
+    return (
+      <Svg
+        viewBox="0 0 100 100"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+        }}
+      >
+        <G stroke={C.guide} strokeWidth={0.75}>
+          <Line x1={50} y1={0} x2={50} y2={100} />
+          <Line x1={0} y1={50} x2={100} y2={50} />
+        </G>
+      </Svg>
+    );
+  }
+
   return (
     <Svg
       viewBox="0 0 100 100"
@@ -249,7 +269,7 @@ function PdfPracticeCell({
         position: 'relative',
         width: sizePt,
         height: sizePt,
-        backgroundColor: isModel ? C.tintBg : C.paper,
+        backgroundColor: C.paper,
         borderColor: C.border,
         borderStyle: 'solid',
         borderTopWidth: standalone ? BORDER_PT : 0,
@@ -330,7 +350,12 @@ export function PracticeSheetPdfDocument({
 }: PracticeSheetPdfDocumentProps) {
   const metrics = getSheetLayoutMetrics(options);
   const pages = paginatePracticeSheet(entries, options);
-  const pageSize = options.paperSize === 'a4' ? 'A4' : 'LETTER';
+  const pageSize =
+    options.paperSize === 'a4'
+      ? 'A4'
+      : options.paperSize === 'legal'
+        ? 'LEGAL'
+        : 'LETTER';
 
   const cellSizePt = pt(metrics.cellSize);
   const headerBoxPt = pt(metrics.headerKanjiBoxSize);
@@ -380,24 +405,6 @@ export function PracticeSheetPdfDocument({
             <View style={{ flexDirection: 'column', gap: pt(metrics.blockGap) }}>
               {page.entries.map((entry) => {
                 const strokeData = strokesByChar[entry.character] ?? null;
-                const metaParts: string[] = [
-                  `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'}`,
-                ];
-                if (entry.jlptLevel) metaParts.push(`JLPT ${entry.jlptLevel}`);
-                const gradeLabel = formatGradeLabel(entry.grade);
-                if (gradeLabel) metaParts.push(gradeLabel);
-
-                const readingParts: string[] = [];
-                if (entry.onyomi.length > 0) {
-                  readingParts.push(
-                    `On: ${entry.onyomi.slice(0, 3).join('、')}`
-                  );
-                }
-                if (entry.kunyomi.length > 0) {
-                  readingParts.push(
-                    `Kun: ${entry.kunyomi.slice(0, 3).join('、')}`
-                  );
-                }
 
                 return (
                   <View
@@ -406,32 +413,125 @@ export function PracticeSheetPdfDocument({
                     style={{ flexDirection: 'column', gap: pt(2.2) }}
                   >
                     <View style={styles.kanjiInfoRow}>
-                      <PdfPracticeCell
-                        sizePt={headerBoxPt}
-                        character={entry.character}
-                        strokeData={strokeData}
-                        gridStyle={options.gridStyle}
-                        isModel
-                        standalone
-                        useKleeFallbackFont={kleeFallbackLoaded}
-                      />
-
-                      <View style={styles.kanjiMetaColumn}>
-                        <Text style={styles.meaningText}>
-                          {entry.meanings.slice(0, 4).join(', ')}
-                        </Text>
-                        <Text style={styles.metaLine}>
-                          {metaParts.join(' · ')}
-                        </Text>
-                        {options.showReadings && readingParts.length > 0 && (
-                          <Text style={styles.readingLine}>
-                            {readingParts.join(' · ')}
+                      <View
+                        style={{
+                          width: headerBoxPt,
+                          height: headerBoxPt,
+                          padding: headerBoxPt * 0.06,
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        {(strokeData?.paths.length ?? 0) > 0 && strokeData ? (
+                          <Svg
+                            viewBox="0 0 109 109"
+                            style={{ width: '100%', height: '100%' }}
+                          >
+                            <G
+                              fill="none"
+                              stroke={C.ink}
+                              strokeWidth={5.2}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              {strokeData.paths.map((s) => (
+                                <Path key={`pdf-hdr-${s.id}`} d={s.d} />
+                              ))}
+                            </G>
+                          </Svg>
+                        ) : (
+                          <Text
+                            style={{
+                              fontFamily: kleeFallbackLoaded
+                                ? 'Klee One'
+                                : 'Zen Old Mincho',
+                              fontSize: headerBoxPt * 0.88 * (96 / 109),
+                              lineHeight: 1,
+                              color: C.ink,
+                            }}
+                          >
+                            {entry.character}
                           </Text>
                         )}
-                        {options.showExampleWord && entry.words[0] && (
-                          <Text style={styles.exampleLine}>
-                            {`Ex: ${entry.words[0].word} (${entry.words[0].reading}) — ${entry.words[0].meanings[0] ?? ''}`}
+                      </View>
+
+                      <View style={[styles.kanjiMetaColumn, { gap: pt(0.75) }]}>
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'baseline',
+                            justifyContent: 'space-between',
+                            gap: pt(3),
+                          }}
+                        >
+                          <Text style={[styles.meaningText, { flexShrink: 1 }]}>
+                            {entry.meanings.slice(0, 4).join(', ')}
                           </Text>
+                          <Text
+                            style={[
+                              styles.readingLine,
+                              { flexShrink: 0, textAlign: 'right' },
+                            ]}
+                          >
+                            {entry.jlptLevel
+                              ? `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'} · JLPT ${entry.jlptLevel}`
+                              : `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'}`}
+                          </Text>
+                        </View>
+                        {options.showReadings && entry.onyomi.length > 0 && (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'baseline',
+                              gap: pt(2.4),
+                            }}
+                          >
+                            <Text style={[styles.readingLine, { flexShrink: 0 }]}>
+                              音
+                            </Text>
+                            <Text style={[styles.readingLine, { flexShrink: 1 }]}>
+                              {entry.onyomi.slice(0, 4).join('、')}
+                            </Text>
+                          </View>
+                        )}
+                        {options.showReadings && entry.kunyomi.length > 0 && (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'baseline',
+                              gap: pt(2.4),
+                            }}
+                          >
+                            <Text style={[styles.readingLine, { flexShrink: 0 }]}>
+                              訓
+                            </Text>
+                            <Text style={[styles.readingLine, { flexShrink: 1 }]}>
+                              {entry.kunyomi.slice(0, 4).join('、')}
+                            </Text>
+                          </View>
+                        )}
+                        {options.showExampleWord && entry.words[0] && (
+                          <View
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'baseline',
+                              gap: pt(2.4),
+                            }}
+                          >
+                            <Text style={[styles.exampleLine, { flexShrink: 0 }]}>
+                              例
+                            </Text>
+                            <Text style={[styles.exampleLine, { flexShrink: 0 }]}>
+                              {`${entry.words[0].word} (${entry.words[0].reading})`}
+                            </Text>
+                            {entry.words[0].meanings[0] && (
+                              <Text
+                                style={[styles.exampleLine, { flexShrink: 1 }]}
+                              >
+                                {entry.words[0].meanings[0]}
+                              </Text>
+                            )}
+                          </View>
                         )}
                       </View>
                     </View>
@@ -515,7 +615,8 @@ export function PracticeSheetPdfDocument({
                                   isTrace={
                                     rIdx === 0 &&
                                     cIdx > 0 &&
-                                    cIdx <= options.traceCount
+                                    (options.traceGuide === 'row' ||
+                                      (options.traceGuide === '3' && cIdx <= 3))
                                   }
                                   useKleeFallbackFont={kleeFallbackLoaded}
                                 />

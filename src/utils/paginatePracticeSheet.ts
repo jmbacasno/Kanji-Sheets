@@ -41,9 +41,9 @@ export function getSheetLayoutMetrics(
   const marginTop = 13;
   const marginBottom = 12;
   const footerHeight = 7;
-  const headerHeight = 16;
+  const headerHeight = 19;
   const contentWidth = widthMm - marginX * 2;
-  const headerKanjiBoxSize = contentWidth / 6;
+  const headerKanjiBoxSize = contentWidth / 8;
   const cellSize = contentWidth / options.boxesPerRow;
   const rowGap = 0;
   const blockGap = 7;

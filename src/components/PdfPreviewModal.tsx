@@ -89,7 +89,7 @@ export function PdfPreviewModal({
     }
   };
 
-  const docKey = `${entries.map((e) => e.character).join('')}-${options.paperSize}-${options.gridStyle}-${options.rowsPerKanji}-${options.boxesPerRow}-${options.traceCount}-${options.showStrokeOrder}-${options.showReadings}-${options.showExampleWord}-${options.showNameDate}-${options.title}`;
+  const docKey = `${entries.map((e) => e.character).join('')}-${options.paperSize}-${options.gridStyle}-${options.rowsPerKanji}-${options.boxesPerRow}-${options.traceGuide}-${options.showStrokeOrder}-${options.showReadings}-${options.showExampleWord}-${options.showNameDate}-${options.title}`;
 
   return (
     <div

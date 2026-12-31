@@ -1,14 +1,16 @@
-export type PaperSize = 'a4' | 'letter';
+export type PaperSize = 'a4' | 'letter' | 'legal';
 
-export type GridStyle = 'crosshair' | 'dotted' | 'blank';
+export type GridStyle = 'crosshair' | 'line' | 'dotted' | 'blank';
+
+export type TraceGuideMode = 'none' | '3' | 'row';
 
 export interface PracticeSheetOptions {
   title: string;
   paperSize: PaperSize;
   gridStyle: GridStyle;
-  rowsPerKanji: 1 | 2 | 3;
+  rowsPerKanji: 1 | 2 | 3 | 4 | 5;
   boxesPerRow: 8 | 10 | 12;
-  traceCount: 0 | 2 | 3 | 4;
+  traceGuide: TraceGuideMode;
   showStrokeOrder: boolean;
   showReadings: boolean;
   showExampleWord: boolean;
@@ -21,7 +23,7 @@ export const DEFAULT_PRACTICE_SHEET_OPTIONS: PracticeSheetOptions = {
   gridStyle: 'crosshair',
   rowsPerKanji: 2,
   boxesPerRow: 8,
-  traceCount: 3,
+  traceGuide: '3',
   showStrokeOrder: true,
   showReadings: true,
   showExampleWord: true,
@@ -38,6 +40,12 @@ export const PAPER_DIMENSIONS: Record<
     heightMm: 279.4,
     label: 'US Letter',
     cssSize: 'letter portrait',
+  },
+  legal: {
+    widthMm: 215.9,
+    heightMm: 355.6,
+    label: 'Legal',
+    cssSize: 'legal portrait',
   },
 };
 
