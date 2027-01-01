@@ -135,6 +135,8 @@ interface PrintablePracticeSheetProps {
   showAllPages?: boolean;
   /** Optional fixed scale ratio (e.g. 0.75, 1, 1.25). Omit to auto-fit container width. */
   zoomScale?: number;
+  /** Called with the computed auto-fit ratio (0..1) whenever container size changes in fit mode. */
+  onFitScaleChange?: (scale: number) => void;
   onSheetContextMenu?: (
     e: MouseEvent<HTMLElement>,
     pageIndex: number,
@@ -150,11 +152,17 @@ export function PrintablePracticeSheet({
   activePageIndex,
   showAllPages = false,
   zoomScale,
+  onFitScaleChange,
   onSheetContextMenu,
   printRootId = 'practice-sheet-print-root',
 }: PrintablePracticeSheetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fitScale, setFitScale] = useState(0.88);
+  const onFitScaleChangeRef = useRef(onFitScaleChange);
+
+  useEffect(() => {
+    onFitScaleChangeRef.current = onFitScaleChange;
+  }, [onFitScaleChange]);
 
   const blueprint = useMemo(
     () => buildPracticeSheetBlueprint(entries, options),
@@ -179,7 +187,9 @@ export function PrintablePracticeSheet({
     const updateScale = () => {
       const available = node.clientWidth;
       if (available <= 0) return;
-      setFitScale(Math.min(1, available / pageWidthPx));
+      const next = Math.min(1, available / pageWidthPx);
+      setFitScale(next);
+      onFitScaleChangeRef.current?.(next);
     };
 
     updateScale();
@@ -207,8 +217,9 @@ export function PrintablePracticeSheet({
         return (
           <div
             key={`sheet-frame-${page.pageIndex}`}
+            data-sheet-page-index={page.pageIndex}
             className={cn(
-              'practice-sheet-scale-frame relative shrink-0',
+              'practice-sheet-scale-frame relative shrink-0 scroll-mt-6',
               shouldShow ? 'block' : 'hidden print:block'
             )}
             style={{

@@ -1,15 +1,21 @@
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from 'react';
 import {
   ChevronLeft,
   ChevronRight,
-  Eye,
   FileText,
-  Layers,
   Loader2,
+  Minus,
   Moon,
   PanelLeft,
+  Plus,
   Printer,
-  Square,
   Sun,
 } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
@@ -37,7 +43,11 @@ import {
 import { QuickZoomPreviewModal } from '@/components/QuickZoomPreviewModal';
 import { cn } from '@/utils/cn';
 
-type ZoomPreset = 'fit' | 75 | 100 | 125;
+const MIN_ZOOM = 25;
+const MAX_ZOOM = 200;
+const ZOOM_STEP = 25;
+
+type ZoomMode = 'fit' | number;
 
 export function App() {
   const [kanjiList, setKanjiList] = useState<KanjiEntry[]>([]);
@@ -78,15 +88,15 @@ export function App() {
   });
 
   const [currentPage, setCurrentPage] = useState(0);
-  const [showAllPages, setShowAllPages] = useState(false);
-  const [zoom, setZoom] = useState<ZoomPreset>('fit');
+  const [zoom, setZoom] = useState<ZoomMode>('fit');
+  const [fitZoomPct, setFitZoomPct] = useState(88);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const paperCanvasRef = useRef<HTMLDivElement | null>(null);
 
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
     null
   );
-  const [quickPreviewPage, setQuickPreviewPage] = useState<number | null>(null);
   const [focusEntry, setFocusEntry] = useState<KanjiEntry | null>(null);
 
   const showToast = useCallback((message: string) => {
@@ -170,6 +180,91 @@ export function App() {
 
   const safePageIndex =
     pages.length === 0 ? 0 : Math.min(currentPage, pages.length - 1);
+
+  const effectiveZoomPct = zoom === 'fit' ? fitZoomPct : zoom;
+
+  const handleZoomOut = useCallback(() => {
+    setZoom((prev) => {
+      const current = prev === 'fit' ? fitZoomPct : prev;
+      const next =
+        prev === 'fit'
+          ? Math.floor((current - 1) / ZOOM_STEP) * ZOOM_STEP
+          : current - ZOOM_STEP;
+      return Math.max(MIN_ZOOM, next);
+    });
+  }, [fitZoomPct]);
+
+  const handleZoomIn = useCallback(() => {
+    setZoom((prev) => {
+      const current = prev === 'fit' ? fitZoomPct : prev;
+      const next =
+        prev === 'fit'
+          ? Math.ceil((current + 1) / ZOOM_STEP) * ZOOM_STEP
+          : current + ZOOM_STEP;
+      return Math.min(MAX_ZOOM, next);
+    });
+  }, [fitZoomPct]);
+
+  const handleFitScaleChange = useCallback((scale: number) => {
+    setFitZoomPct(Math.round(scale * 100));
+  }, []);
+
+  const handleJumpToPage = useCallback(
+    (pageIndex: number) => {
+      if (pages.length === 0) return;
+      const clamped = Math.max(0, Math.min(pageIndex, pages.length - 1));
+      setCurrentPage(clamped);
+      const container = paperCanvasRef.current;
+      const target = container?.querySelector<HTMLElement>(
+        `[data-sheet-page-index="${clamped}"]`
+      );
+      if (target) {
+        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      }
+    },
+    [pages.length]
+  );
+
+  // Keep page indicator synced while scrolling through pages
+  useEffect(() => {
+    const container = paperCanvasRef.current;
+    if (!container || pages.length <= 1) return;
+
+    let rafId = 0;
+    const handleScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const frames = container.querySelectorAll<HTMLElement>(
+          '[data-sheet-page-index]'
+        );
+        if (frames.length === 0) return;
+
+        const containerTop = container.getBoundingClientRect().top;
+        let closestIndex = 0;
+        let closestDistance = Number.POSITIVE_INFINITY;
+
+        frames.forEach((frame) => {
+          const rect = frame.getBoundingClientRect();
+          const idx = Number(frame.dataset.sheetPageIndex ?? '0');
+          // Prefer the page whose top is closest to the viewport top
+          const distance = Math.abs(rect.top - containerTop - 24);
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            closestIndex = idx;
+          }
+        });
+
+        setCurrentPage((prev) => (prev === closestIndex ? prev : closestIndex));
+      });
+    };
+
+    container.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      container.removeEventListener('scroll', handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [pages.length]);
 
   const handleToggleChar = useCallback((character: string) => {
     setSelectedChars((prev) =>
@@ -320,14 +415,7 @@ export function App() {
     [selectedEntries.length, focusEntry, options.title]
   );
 
-  const handleOpenInspect = useCallback(() => {
-    if (selectedEntries.length === 0) return;
-    setFocusEntry(null);
-    setQuickPreviewPage(safePageIndex);
-  }, [selectedEntries.length, safePageIndex]);
-
   const handleOpenFocusSheet = useCallback((entry: KanjiEntry) => {
-    setQuickPreviewPage(null);
     setFocusEntry(entry);
   }, []);
 
@@ -367,10 +455,12 @@ export function App() {
           <button
             type="button"
             onClick={() => setMobilePanelOpen(true)}
-            className="lg:hidden h-9 px-3 rounded-lg border border-border bg-panel text-xs font-medium text-foreground inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            aria-label="Open kanji panel"
+            title="Kanji"
+            className="lg:hidden h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PanelLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Kanji</span>
+            <span className="hidden sm:inline">Kanji</span>
           </button>
 
           <button
@@ -378,7 +468,7 @@ export function App() {
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
             aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="h-9 px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             {theme === 'dark' ? (
               <Sun className="w-4 h-4" aria-hidden="true" />
@@ -394,10 +484,12 @@ export function App() {
             type="button"
             disabled={selectedEntries.length === 0}
             onClick={() => handlePrint()}
-            className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
+            aria-label="Print"
+            title="Print"
+            className="h-9 w-9 sm:w-auto sm:px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
           >
-            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Print Button</span>
+            <Printer className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Print</span>
           </button>
         </div>
       </header>
@@ -497,44 +589,8 @@ export function App() {
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* View mode: Single vs All Pages */}
+              {/* Page jump navigation */}
               {pages.length > 1 && (
-                <div className="flex items-center gap-0.5 p-0.5 bg-muted rounded-md">
-                  <button
-                    type="button"
-                    aria-pressed={!showAllPages}
-                    onClick={() => setShowAllPages(false)}
-                    title="Single page view"
-                    className={cn(
-                      'h-6 px-2 rounded text-xs inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap',
-                      !showAllPages
-                        ? 'bg-panel text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Square className="w-3 h-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Single</span>
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={showAllPages}
-                    onClick={() => setShowAllPages(true)}
-                    title="All pages view"
-                    className={cn(
-                      'h-6 px-2 rounded text-xs inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap',
-                      showAllPages
-                        ? 'bg-panel text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <Layers className="w-3 h-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">All</span>
-                  </button>
-                </div>
-              )}
-
-              {/* Pagination */}
-              {pages.length > 1 && !showAllPages && (
                 <div
                   className="flex items-center gap-1"
                   aria-label="Page navigation"
@@ -543,21 +599,30 @@ export function App() {
                     type="button"
                     aria-label="Previous page"
                     disabled={safePageIndex <= 0}
-                    onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+                    onClick={() => handleJumpToPage(safePageIndex - 1)}
                     className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  <span className="text-xs tabular-nums font-medium text-foreground px-1.5 whitespace-nowrap">
-                    {safePageIndex + 1} / {pages.length}
-                  </span>
+
+                  <select
+                    aria-label="Jump to page"
+                    value={safePageIndex}
+                    onChange={(e) => handleJumpToPage(Number(e.target.value))}
+                    className="h-7 px-2 rounded-md border border-border bg-panel text-xs font-medium tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 cursor-pointer"
+                  >
+                    {pages.map((page) => (
+                      <option key={`jump-${page.pageIndex}`} value={page.pageIndex}>
+                        {page.pageIndex + 1} / {pages.length}
+                      </option>
+                    ))}
+                  </select>
+
                   <button
                     type="button"
                     aria-label="Next page"
                     disabled={safePageIndex >= pages.length - 1}
-                    onClick={() =>
-                      setCurrentPage((p) => Math.min(pages.length - 1, p + 1))
-                    }
+                    onClick={() => handleJumpToPage(safePageIndex + 1)}
                     className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -565,66 +630,89 @@ export function App() {
                 </div>
               )}
 
-              {/* Zoom selector */}
-              <div className="hidden sm:flex items-center gap-0.5 p-0.5 bg-muted rounded-md">
-                {(['fit', 75, 100, 125] as const).map((level) => (
-                  <button
-                    key={String(level)}
-                    type="button"
-                    aria-pressed={zoom === level}
-                    onClick={() => setZoom(level)}
-                    className={cn(
-                      'h-6 px-2 rounded text-[11px] font-medium tabular-nums transition-colors cursor-pointer whitespace-nowrap',
-                      zoom === level
-                        ? 'bg-panel text-foreground shadow-xs'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    {level === 'fit' ? 'Fit' : `${level}%`}
-                  </button>
-                ))}
-              </div>
+              {/* Zoom controls */}
+              <div className="flex items-center gap-1" aria-label="Zoom controls">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  title="Zoom out"
+                  disabled={effectiveZoomPct <= MIN_ZOOM}
+                  onClick={handleZoomOut}
+                  className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+                >
+                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
 
-              <button
-                type="button"
-                disabled={selectedEntries.length === 0}
-                onClick={handleOpenInspect}
-                className="h-7 px-2.5 rounded-md border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
-              >
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Inspect</span>
-              </button>
+                <span
+                  aria-live="polite"
+                  className="min-w-[42px] text-center text-xs font-medium tabular-nums text-foreground whitespace-nowrap"
+                >
+                  {Math.round(effectiveZoomPct)}%
+                </span>
+
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  title="Zoom in"
+                  disabled={effectiveZoomPct >= MAX_ZOOM}
+                  onClick={handleZoomIn}
+                  className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-pressed={zoom === 'fit'}
+                  onClick={() => setZoom('fit')}
+                  className={cn(
+                    'h-7 px-2.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
+                    zoom === 'fit'
+                      ? 'border-foreground/20 bg-foreground text-background'
+                      : 'border-border bg-panel text-foreground hover:bg-muted'
+                  )}
+                >
+                  Fit
+                </button>
+              </div>
             </div>
           </div>
 
           {/* Paper Canvas */}
-          <div className="flex-1 min-h-0 overflow-auto p-5 sm:p-8 lg:p-10 flex justify-center items-start print:block print:min-h-0 print:p-0 print:overflow-visible">
+          <div
+            ref={paperCanvasRef}
+            className="flex-1 min-h-0 overflow-x-auto overflow-y-auto print:block print:min-h-0 print:p-0 print:overflow-visible"
+          >
             {selectedEntries.length === 0 ? (
-              <div className="print:hidden my-auto max-w-sm w-full rounded-xl border border-dashed border-border bg-panel px-6 py-12 text-center space-y-4">
-                <div className="mx-auto w-11 h-11 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
-                  <FileText className="w-5 h-5" aria-hidden="true" />
+              <div className="print:hidden min-h-full p-5 sm:p-8 lg:p-10 flex items-center justify-center">
+                <div className="max-w-sm w-full rounded-xl border border-dashed border-border bg-panel px-6 py-12 text-center space-y-4">
+                  <div className="mx-auto w-11 h-11 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+                    <FileText className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="font-heading text-lg font-bold text-foreground">
+                      No kanji selected
+                    </h2>
+                    <p className="text-xs text-muted-foreground leading-relaxed">
+                      Pick kanji from the side panel to build your printable practice sheet. Right-click the preview anytime to focus on a kanji or print.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleReplaceChars(STARTER_KANJI)}
+                    className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    Load starter set (5)
+                  </button>
                 </div>
-                <div className="space-y-1">
-                  <h2 className="font-heading text-lg font-bold text-foreground">
-                    No kanji selected
-                  </h2>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    Pick kanji from the side panel to build your printable practice sheet. Right-click the preview anytime to inspect, focus, or print.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleReplaceChars(STARTER_KANJI)}
-                  className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Load starter set (5)
-                </button>
               </div>
             ) : (
               <div
                 className={cn(
-                  'flex justify-center print:block print:mx-0 print:max-w-none print:w-full',
-                  zoom === 'fit' ? 'w-full max-w-[820px]' : 'w-max mx-auto'
+                  'p-5 sm:p-8 lg:p-10 print:p-0 print:block print:min-w-0 print:max-w-none print:w-full',
+                  zoom === 'fit'
+                    ? 'w-full max-w-[820px] mx-auto print:mx-0'
+                    : 'w-max min-w-full flex flex-col items-center'
                 )}
               >
                 <PrintablePracticeSheet
@@ -632,8 +720,9 @@ export function App() {
                   options={options}
                   strokesByChar={strokesByChar}
                   activePageIndex={safePageIndex}
-                  showAllPages={showAllPages}
+                  showAllPages
                   zoomScale={zoom === 'fit' ? undefined : zoom / 100}
+                  onFitScaleChange={handleFitScaleChange}
                   onSheetContextMenu={handleSheetContextMenu}
                 />
               </div>
@@ -648,23 +737,16 @@ export function App() {
         entryIndex={contextEntryIndex}
         totalEntries={selectedChars.length}
         onClose={() => setContextMenu(null)}
-        onQuickZoomPreview={(idx) => {
-          setFocusEntry(null);
-          setQuickPreviewPage(idx);
-        }}
         onPreviewSingleSheet={handleOpenFocusSheet}
         onPrint={() => handlePrint()}
         onMoveKanji={handleMoveChar}
         onRemoveKanji={handleRemoveChar}
       />
 
-      {/* Quick Enlarged Preview & Single-Kanji Focus Modal */}
+      {/* Single-Kanji Focus Sheet Modal */}
       <QuickZoomPreviewModal
-        open={
-          focusEntry !== null ||
-          (quickPreviewPage !== null && selectedEntries.length > 0)
-        }
-        entries={focusEntry ? [focusEntry] : selectedEntries}
+        open={focusEntry !== null}
+        entries={focusEntry ? [focusEntry] : []}
         options={
           focusEntry
             ? {
@@ -675,25 +757,16 @@ export function App() {
             : options
         }
         strokesByChar={strokesByChar}
-        pageIndex={
-          focusEntry
-            ? 0
-            : quickPreviewPage !== null
-              ? Math.min(quickPreviewPage, Math.max(0, pages.length - 1))
-              : 0
-        }
-        totalPages={focusEntry ? 1 : pages.length}
+        pageIndex={0}
+        totalPages={1}
         label={
           focusEntry
             ? `${focusEntry.character} — Focus Sheet (3 rows)`
             : undefined
         }
         printableFocus={focusEntry !== null}
-        onChangePage={(next) => setQuickPreviewPage(next)}
-        onClose={() => {
-          setQuickPreviewPage(null);
-          setFocusEntry(null);
-        }}
+        onChangePage={() => {}}
+        onClose={() => setFocusEntry(null)}
         onPrint={() =>
           handlePrint(
             focusEntry ? `${focusEntry.character} Practice Sheet` : undefined

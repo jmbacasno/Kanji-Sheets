@@ -12,8 +12,8 @@ When studying kanji, I kept running into the same problem: most printable worksh
 
 - **Easy kanji search** — Browse 2,383 kanji by meaning, reading, JLPT level (`N5`–`N1`), or school grade. You can also paste Japanese text to pull out and add matching kanji all at once.
 - **Quick sets & custom order** — Start fast with preset lists (`Elements`, `Numbers`, `Nature`, `Time`), and drag or use arrow buttons to arrange characters in the order you want.
-- **Live sheet preview** — See your worksheet update as you edit, sized accurately for `A4`, `US Letter`, and `Legal` paper with zoom and single/all-page views.
-- **Right-click quick actions** — Right-click anywhere on the sheet (or on a single kanji) to inspect a page up close, open a focused 3-row sheet for that character, print or save as PDF, reorder, or remove it.
+- **Live sheet preview** — See your worksheet update as you edit, sized accurately for `A4`, `US Letter`, and `Legal` paper with zoom, scrollable pages, and quick page-jump navigation.
+- **Right-click quick actions** — Right-click anywhere on the sheet (or on a single kanji) to open a focused 3-row sheet for that character, print or save as PDF, reorder, or remove it.
 - **Flexible sheet settings** — Pick paper size (`A4`, `US Letter`, `Legal`), guide lines (`Cross`, `Line`, `Dots`, `Blank`), rows per kanji (`1`–`5`), box size (`Small`, `Medium`, `Large`), and trace guides (`None`, `3`, `Whole row`).
 - **Clear kanji details** — Displays the kanji beside its meaning, stroke count, JLPT level, `音` (On'yomi), `訓` (Kun'yomi), and `例` (example word), with toggles for `Name & date line`, `Readings`, `Example word`, and `Stroke order`.
 - **Print / Save as PDF** — Prints directly from the browser so what you see in the preview matches your printed sheet or saved PDF (choose *Save as PDF*, *Margins: None*, and *Scale: 100%* in the print dialog).

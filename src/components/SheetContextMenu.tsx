@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Eye,
   FileSearch,
   Printer,
   Trash2,
@@ -21,7 +20,6 @@ interface SheetContextMenuProps {
   entryIndex: number;
   totalEntries: number;
   onClose: () => void;
-  onQuickZoomPreview: (pageIndex: number) => void;
   onPreviewSingleSheet: (entry: KanjiEntry) => void;
   onPrint: () => void;
   onMoveKanji: (index: number, direction: -1 | 1) => void;
@@ -33,7 +31,6 @@ export function SheetContextMenu({
   entryIndex,
   totalEntries,
   onClose,
-  onQuickZoomPreview,
   onPreviewSingleSheet,
   onPrint,
   onMoveKanji,
@@ -117,37 +114,25 @@ export function SheetContextMenu({
         </div>
       )}
 
-      <div className="space-y-0.5">
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            onClose();
-            onQuickZoomPreview(menu.pageIndex);
-          }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
-        >
-          <Eye className="w-3.5 h-3.5 text-[#A92F25] shrink-0" aria-hidden="true" />
-          <span>Inspect page {menu.pageIndex + 1}</span>
-        </button>
-
-        {targetEntry && (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              onClose();
-              onPreviewSingleSheet(targetEntry);
-            }}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
-          >
-            <FileSearch className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span>Focus sheet: {targetEntry.character}</span>
-          </button>
-        )}
-      </div>
-
-      <div className="my-1.5 h-px bg-border" />
+      {targetEntry && (
+        <>
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                onClose();
+                onPreviewSingleSheet(targetEntry);
+              }}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+            >
+              <FileSearch className="w-3.5 h-3.5 text-[#A92F25] shrink-0" aria-hidden="true" />
+              <span>Focus sheet: {targetEntry.character}</span>
+            </button>
+          </div>
+          <div className="my-1.5 h-px bg-border" />
+        </>
+      )}
 
       <div className="space-y-0.5">
         <button
