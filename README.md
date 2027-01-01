@@ -13,16 +13,16 @@ When studying kanji, I kept running into the same problem: most printable worksh
 - **Easy kanji search** — Browse 2,383 kanji by meaning, reading, JLPT level (`N5`–`N1`), or school grade. You can also paste Japanese text to pull out and add matching kanji all at once.
 - **Quick sets & custom order** — Start fast with preset lists (`Elements`, `Numbers`, `Nature`, `Time`), and drag or use arrow buttons to arrange characters in the order you want.
 - **Live sheet preview** — See your worksheet update as you edit, sized accurately for `A4`, `US Letter`, and `Legal` paper with zoom and single/all-page views.
-- **Right-click quick preview** — Right-click anywhere on the sheet (or on a single kanji) to open the PDF preview, view a focused 3-row sheet for that character, inspect a page up close, print, download, reorder, or remove it.
+- **Right-click quick actions** — Right-click anywhere on the sheet (or on a single kanji) to inspect a page up close, open a focused 3-row sheet for that character, print or save as PDF, reorder, or remove it.
 - **Flexible sheet settings** — Pick paper size (`A4`, `US Letter`, `Legal`), guide lines (`Cross`, `Line`, `Dots`, `Blank`), rows per kanji (`1`–`5`), box size (`Small`, `Medium`, `Large`), and trace guides (`None`, `3`, `Whole row`).
 - **Clear kanji details** — Displays the kanji beside its meaning, stroke count, JLPT level, `音` (On'yomi), `訓` (Kun'yomi), and `例` (example word), with toggles for `Name & date line`, `Readings`, `Example word`, and `Stroke order`.
-- **Consistent preview & PDF** — Both the live preview and downloaded PDF share the same layout rules so what you see matches what you print.
+- **Print / Save as PDF** — Prints directly from the browser so what you see in the preview matches your printed sheet or saved PDF (choose *Save as PDF*, *Margins: None*, and *Scale: 100%* in the print dialog).
 - **Save locally & dark mode** — Save favorite sheets in your browser and switch comfortably between light and dark mode.
 - **Ready for GitHub Pages** — Includes a GitHub Actions workflow so you can deploy it as a free static site with minimal setup.
 
 ## Built with
 
-React 19, TypeScript, Vite 8, Tailwind CSS v4, `@react-pdf/renderer`, Lucide React, and GitHub Actions.
+React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide React, and GitHub Actions.
 
 ## Getting started
 
@@ -60,7 +60,7 @@ To deploy with **GitHub Pages**, push to `main` (or `master`), then go to **Sett
 - **[JMdict Simplified](https://github.com/scriptin/jmdict-simplified)** by scriptin & EDRDG — Vocabulary examples, readings, and meanings (`CC BY-SA 4.0`)
 - **[KRADFILE](https://www.edrdg.org/krad/kradinf.html)** by EDRDG / Jim Breen & scriptin — Kanji components (`CC BY-SA 3.0`)
 - **[Kangxi Radicals (Wikipedia)](https://en.wikipedia.org/wiki/Kangxi_radical)** — Radical reference data (`CC BY-SA 4.0`)
-- **[Google Fonts](https://fonts.google.com/)** & **[jsDelivr](https://www.jsdelivr.com/)** — `Zen Old Mincho`, `Zen Maru Gothic`, `Klee One`, `Kosugi Maru`, and `LXGW WenKai TC` (`SIL OFL 1.1` / `Apache-2.0`)
+- **[Google Fonts](https://fonts.google.com/)** — `Zen Old Mincho`, `Zen Maru Gothic`, `Klee One`, `Kosugi Maru`, and `LXGW WenKai TC` (`SIL OFL 1.1` / `Apache-2.0`)
 
 ## License
 

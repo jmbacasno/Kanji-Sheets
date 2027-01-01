@@ -1,15 +1,9 @@
 import { useEffect } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  FileText,
-  Printer,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer, X } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import { PrintablePracticeSheet } from '@/components/PrintablePracticeSheet';
+import { cn } from '@/utils/cn';
 
 interface QuickZoomPreviewModalProps {
   open: boolean;
@@ -18,11 +12,12 @@ interface QuickZoomPreviewModalProps {
   strokesByChar: Record<string, KanjiStrokeData>;
   pageIndex: number;
   totalPages: number;
+  label?: string;
+  /** When true, printing while this modal is open prints this sheet instead of the background desk. */
+  printableFocus?: boolean;
   onChangePage: (next: number) => void;
   onClose: () => void;
-  onOpenPdfPreview: () => void;
   onPrint: () => void;
-  onDownloadPdf: () => void;
 }
 
 export function QuickZoomPreviewModal({
@@ -32,11 +27,11 @@ export function QuickZoomPreviewModal({
   strokesByChar,
   pageIndex,
   totalPages,
+  label,
+  printableFocus = false,
   onChangePage,
   onClose,
-  onOpenPdfPreview,
   onPrint,
-  onDownloadPdf,
 }: QuickZoomPreviewModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -63,12 +58,17 @@ export function QuickZoomPreviewModal({
       role="dialog"
       aria-modal="true"
       aria-label="Practice sheet enlarged preview"
-      className="fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs print:hidden"
+      className={cn(
+        'fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs',
+        printableFocus
+          ? 'print:static print:inset-auto print:block print:bg-white print:backdrop-blur-none'
+          : 'print:hidden'
+      )}
     >
-      <header className="h-14 shrink-0 bg-panel border-b border-border px-4 flex items-center justify-between gap-4">
+      <header className="print:hidden h-14 shrink-0 bg-panel border-b border-border px-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <span className="font-heading text-base font-bold text-foreground truncate">
-            {options.title.trim() || 'Kanji Practice Sheet'}
+            {label || options.title.trim() || 'Kanji Practice Sheet'}
           </span>
           <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
             Page {pageIndex + 1} of {totalPages}
@@ -103,29 +103,11 @@ export function QuickZoomPreviewModal({
 
           <button
             type="button"
-            onClick={onOpenPdfPreview}
-            className="h-8 px-3 rounded-md border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Open PDF Viewer</span>
-          </button>
-
-          <button
-            type="button"
             onClick={onPrint}
-            className="h-8 px-3 rounded-md border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 hidden sm:inline-flex"
+            className="h-8 px-3.5 rounded-md bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Print</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onDownloadPdf}
-            className="h-8 px-3 rounded-md bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Download</span>
+            <span>Print / Save PDF</span>
           </button>
 
           <button
@@ -140,12 +122,12 @@ export function QuickZoomPreviewModal({
       </header>
 
       <div
-        className="flex-1 min-h-0 overflow-y-auto px-4 py-8 flex justify-center"
+        className="flex-1 min-h-0 overflow-y-auto px-4 py-8 flex justify-center print:block print:overflow-visible print:p-0"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
       >
-        <div className="w-full max-w-[820px]">
+        <div className="w-full max-w-[820px] print:max-w-none print:w-full">
           <PrintablePracticeSheet
             entries={entries}
             options={options}

@@ -10,32 +10,9 @@ import {
   type SheetLayoutMetrics,
 } from '@/utils/paginatePracticeSheet';
 
-export const MM_TO_PT = 72 / 25.4;
 export const MM_TO_PX = 96 / 25.4;
 
-export const mmToPt = (mm: number): number => mm * MM_TO_PT;
 export const mmToPx = (mm: number): number => mm * MM_TO_PX;
-
-/**
- * Exact TTF binaries shared by @react-pdf/renderer and the HTML sheet preview
- * (@font-face in src/styles/global.css) so glyph widths and line-box metrics match.
- */
-export const SHEET_FONT_URLS = {
-  zenMaruRegular:
-    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenmarugothic/ZenMaruGothic-Regular.ttf',
-  zenMaruMedium:
-    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenmarugothic/ZenMaruGothic-Medium.ttf',
-  zenOldMinchoBold:
-    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenoldmincho/ZenOldMincho-Bold.ttf',
-  kleeOneRegular:
-    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kleeone/KleeOne-Regular.ttf',
-} as const;
-
-export const SHEET_PREVIEW_FONT_STACKS = {
-  heading: `'Sheet Heading TTF', 'Zen Old Mincho', serif`,
-  body: `'Sheet Body TTF', 'Zen Maru Gothic', system-ui, sans-serif`,
-  fallbackKanji: `'Sheet Kanji TTF', 'Klee One', 'LXGW WenKai TC', serif`,
-} as const;
 
 /**
  * Single source of truth for all practice sheet measurements (in mm),

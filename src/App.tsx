@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState, type MouseEvent } from 'reac
 import {
   ChevronLeft,
   ChevronRight,
-  Download,
   Eye,
   FileText,
   Layers,
@@ -24,10 +23,6 @@ import { loadKanjiDataset, loadKanjiStrokes } from '@/data/kanjiDataset';
 import { STARTER_KANJI } from '@/data/presets';
 import { paginatePracticeSheet } from '@/utils/paginatePracticeSheet';
 import {
-  generatePracticeSheetPdf,
-  printPracticeSheetPdf,
-} from '@/utils/generatePracticeSheetPdf';
-import {
   loadLastSession,
   loadSavedSheets,
   persistSavedSheets,
@@ -40,17 +35,9 @@ import {
   type SheetContextMenuState,
 } from '@/components/SheetContextMenu';
 import { QuickZoomPreviewModal } from '@/components/QuickZoomPreviewModal';
-import { PdfPreviewModal } from '@/components/PdfPreviewModal';
 import { cn } from '@/utils/cn';
 
 type ZoomPreset = 'fit' | 75 | 100 | 125;
-
-interface PdfModalState {
-  open: boolean;
-  entries: KanjiEntry[];
-  options: PracticeSheetOptions;
-  label?: string;
-}
 
 export function App() {
   const [kanjiList, setKanjiList] = useState<KanjiEntry[]>([]);
@@ -94,19 +81,13 @@ export function App() {
   const [showAllPages, setShowAllPages] = useState(false);
   const [zoom, setZoom] = useState<ZoomPreset>('fit');
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
-  const [isPrinting, setIsPrinting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
     null
   );
   const [quickPreviewPage, setQuickPreviewPage] = useState<number | null>(null);
-  const [pdfModal, setPdfModal] = useState<PdfModalState>({
-    open: false,
-    entries: [],
-    options: DEFAULT_PRACTICE_SHEET_OPTIONS,
-  });
+  const [focusEntry, setFocusEntry] = useState<KanjiEntry | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -320,64 +301,35 @@ export function App() {
     });
   }, []);
 
-  const handleDownloadPdf = useCallback(async () => {
-    if (selectedEntries.length === 0 || isExporting) return;
-    setIsExporting(true);
-    try {
-      await generatePracticeSheetPdf({
-        entries: selectedEntries,
-        options,
-        strokesByChar,
-      });
-      showToast('Practice sheet PDF downloaded.');
-    } catch {
-      showToast('Could not generate PDF. Try printing instead.');
-    } finally {
-      setIsExporting(false);
-    }
-  }, [selectedEntries, isExporting, options, strokesByChar, showToast]);
-
-  const handlePrint = useCallback(async () => {
-    if (selectedEntries.length === 0 || isPrinting) return;
-    setIsPrinting(true);
-    try {
-      await printPracticeSheetPdf({
-        entries: selectedEntries,
-        options,
-        strokesByChar,
-      });
-    } catch {
+  const handlePrint = useCallback(
+    (customTitle?: string) => {
+      if (selectedEntries.length === 0 && !focusEntry) return;
+      const previousTitle = document.title;
+      const nextTitle = (customTitle || options.title).trim();
+      if (nextTitle) {
+        document.title = nextTitle;
+      }
+      const restore = () => {
+        document.title = previousTitle;
+        window.removeEventListener('afterprint', restore);
+      };
+      window.addEventListener('afterprint', restore);
       window.print();
-    } finally {
-      setIsPrinting(false);
-    }
-  }, [selectedEntries, isPrinting, options, strokesByChar]);
-
-  const openFullPdfPreview = useCallback(() => {
-    if (selectedEntries.length === 0) return;
-    setPdfModal({
-      open: true,
-      entries: selectedEntries,
-      options,
-      label: options.title.trim() || 'Kanji Practice Sheet',
-    });
-  }, [selectedEntries, options]);
-
-  const openSinglePdfPreview = useCallback(
-    (entry: KanjiEntry) => {
-      setPdfModal({
-        open: true,
-        entries: [entry],
-        options: {
-          ...options,
-          title: `${entry.character} Practice Sheet`,
-          rowsPerKanji: 3,
-        },
-        label: `${entry.character} — Focus Sheet (3 rows)`,
-      });
+      window.setTimeout(restore, 1000);
     },
-    [options]
+    [selectedEntries.length, focusEntry, options.title]
   );
+
+  const handleOpenInspect = useCallback(() => {
+    if (selectedEntries.length === 0) return;
+    setFocusEntry(null);
+    setQuickPreviewPage(safePageIndex);
+  }, [selectedEntries.length, safePageIndex]);
+
+  const handleOpenFocusSheet = useCallback((entry: KanjiEntry) => {
+    setQuickPreviewPage(null);
+    setFocusEntry(entry);
+  }, []);
 
   const handleSheetContextMenu = useCallback(
     (
@@ -415,23 +367,10 @@ export function App() {
           <button
             type="button"
             disabled={selectedEntries.length === 0}
-            onClick={openFullPdfPreview}
+            onClick={handleOpenInspect}
             className="hover:text-foreground disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
           >
-            Preview PDF
-          </button>
-          <button
-            type="button"
-            disabled={selectedEntries.length === 0 || isPrinting}
-            onClick={() => {
-              void handlePrint();
-            }}
-            className="hover:text-foreground disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default inline-flex items-center gap-1.5"
-          >
-            {isPrinting && (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            )}
-            <span>{isPrinting ? 'Preparing…' : 'Print'}</span>
+            Preview
           </button>
           <button
             type="button"
@@ -460,24 +399,23 @@ export function App() {
 
           <button
             type="button"
-            disabled={selectedEntries.length === 0 || isExporting}
-            onClick={() => {
-              void handleDownloadPdf();
-            }}
+            disabled={selectedEntries.length === 0}
+            onClick={() => handlePrint()}
             className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
           >
-            {isExporting ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            )}
-            <span>{isExporting ? 'Generating…' : 'Download PDF'}</span>
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Print / Save PDF</span>
           </button>
         </div>
       </header>
 
       {/* Main Split Studio */}
-      <div className="flex-1 min-h-0 flex lg:grid lg:grid-cols-[400px_1fr] relative print:block print:min-h-0">
+      <div
+        className={cn(
+          'flex-1 min-h-0 flex lg:grid lg:grid-cols-[400px_1fr] relative print:block print:min-h-0',
+          focusEntry && 'print:hidden'
+        )}
+      >
         {/* Desktop Side Panel */}
         <div className="hidden lg:block print:hidden h-full min-h-0">
           <SidePanel
@@ -657,27 +595,11 @@ export function App() {
               <button
                 type="button"
                 disabled={selectedEntries.length === 0}
-                onClick={openFullPdfPreview}
+                onClick={handleOpenInspect}
                 className="h-7 px-2.5 rounded-md border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 disabled:opacity-40 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
               >
                 <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Preview</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={selectedEntries.length === 0 || isPrinting}
-                onClick={() => {
-                  void handlePrint();
-                }}
-                aria-label="Print sheet"
-                className="md:hidden h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-40 cursor-pointer"
-              >
-                {isPrinting ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Printer className="w-3.5 h-3.5" />
-                )}
+                <span>Inspect</span>
               </button>
             </div>
           </div>
@@ -694,7 +616,7 @@ export function App() {
                     No kanji selected
                   </h2>
                   <p className="text-xs text-muted-foreground leading-relaxed">
-                    Pick kanji from the side panel to generate your printable practice sheet. Right-click the preview anytime to open PDF preview.
+                    Pick kanji from the side panel to build your printable practice sheet. Right-click the preview anytime to inspect, focus, or print.
                   </p>
                 </div>
                 <button
@@ -733,57 +655,57 @@ export function App() {
         entryIndex={contextEntryIndex}
         totalEntries={selectedChars.length}
         onClose={() => setContextMenu(null)}
-        onPreviewFullPdf={openFullPdfPreview}
-        onPreviewSinglePdf={openSinglePdfPreview}
-        onQuickZoomPreview={(idx) => setQuickPreviewPage(idx)}
-        onPrint={() => {
-          void handlePrint();
+        onQuickZoomPreview={(idx) => {
+          setFocusEntry(null);
+          setQuickPreviewPage(idx);
         }}
-        onDownloadPdf={() => {
-          void handleDownloadPdf();
-        }}
+        onPreviewSingleSheet={handleOpenFocusSheet}
+        onPrint={() => handlePrint()}
         onMoveKanji={handleMoveChar}
         onRemoveKanji={handleRemoveChar}
       />
 
-      {/* Quick HTML/SVG Zoom Preview Modal */}
+      {/* Quick Enlarged Preview & Single-Kanji Focus Modal */}
       <QuickZoomPreviewModal
-        open={quickPreviewPage !== null && selectedEntries.length > 0}
-        entries={selectedEntries}
-        options={options}
+        open={
+          focusEntry !== null ||
+          (quickPreviewPage !== null && selectedEntries.length > 0)
+        }
+        entries={focusEntry ? [focusEntry] : selectedEntries}
+        options={
+          focusEntry
+            ? {
+                ...options,
+                title: `${focusEntry.character} Practice Sheet`,
+                rowsPerKanji: 3,
+              }
+            : options
+        }
         strokesByChar={strokesByChar}
         pageIndex={
-          quickPreviewPage !== null
-            ? Math.min(quickPreviewPage, Math.max(0, pages.length - 1))
-            : 0
+          focusEntry
+            ? 0
+            : quickPreviewPage !== null
+              ? Math.min(quickPreviewPage, Math.max(0, pages.length - 1))
+              : 0
         }
-        totalPages={pages.length}
+        totalPages={focusEntry ? 1 : pages.length}
+        label={
+          focusEntry
+            ? `${focusEntry.character} — Focus Sheet (3 rows)`
+            : undefined
+        }
+        printableFocus={focusEntry !== null}
         onChangePage={(next) => setQuickPreviewPage(next)}
-        onClose={() => setQuickPreviewPage(null)}
-        onOpenPdfPreview={() => {
+        onClose={() => {
           setQuickPreviewPage(null);
-          openFullPdfPreview();
+          setFocusEntry(null);
         }}
-        onPrint={() => {
-          void handlePrint();
-        }}
-        onDownloadPdf={() => {
-          void handleDownloadPdf();
-        }}
-      />
-
-      {/* Full-Screen Interactive PDF Preview Modal */}
-      <PdfPreviewModal
-        open={pdfModal.open}
-        entries={pdfModal.entries}
-        options={pdfModal.options}
-        strokesByChar={strokesByChar}
-        label={pdfModal.label}
-        onClose={() => setPdfModal((prev) => ({ ...prev, open: false }))}
-        onSwitchToInspect={() => {
-          setPdfModal((prev) => ({ ...prev, open: false }));
-          setQuickPreviewPage(safePageIndex);
-        }}
+        onPrint={() =>
+          handlePrint(
+            focusEntry ? `${focusEntry.character} Practice Sheet` : undefined
+          )
+        }
       />
 
       {/* Subtle Toast */}

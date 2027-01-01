@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import {
-  SHEET_PREVIEW_FONT_STACKS,
   SHEET_STYLE_MM as S,
   buildPracticeSheetBlueprint,
   mmToPx,
@@ -116,7 +115,6 @@ function PracticeCell({
           <span
             className="font-kanji leading-none"
             style={{
-              fontFamily: SHEET_PREVIEW_FONT_STACKS.fallbackKanji,
               fontSize: innerPx * S.grid.fallbackFontScale,
               color: isModel ? C.ink : C.trace,
             }}
@@ -200,7 +198,7 @@ export function PrintablePracticeSheet({
     <div
       ref={containerRef}
       id={printRootId}
-      className="flex flex-col items-center gap-8 w-full"
+      className="practice-sheet-print-root flex flex-col items-center gap-8 w-full"
     >
       {blueprint.pages.map((page) => {
         const isActive = page.pageIndex === safeActiveIndex;
@@ -237,7 +235,7 @@ export function PrintablePracticeSheet({
                 paddingBottom: mmToPx(metrics.marginBottom),
                 paddingLeft: mmToPx(metrics.marginX),
                 paddingRight: mmToPx(metrics.marginX),
-                fontFamily: SHEET_PREVIEW_FONT_STACKS.body,
+                fontFamily: `'${S.fonts.body}', system-ui, sans-serif`,
               }}
             >
               <div className="flex flex-col min-h-0 flex-1">
@@ -253,7 +251,7 @@ export function PrintablePracticeSheet({
                     <h2
                       className="font-bold min-w-0 shrink break-words"
                       style={{
-                        fontFamily: SHEET_PREVIEW_FONT_STACKS.heading,
+                        fontFamily: `'${S.fonts.heading}', serif`,
                         fontSize: mmToPx(S.header.titleSizeMm),
                         lineHeight: S.header.titleLineHeight,
                         color: C.ink,
@@ -383,8 +381,6 @@ export function PrintablePracticeSheet({
                               <span
                                 className="font-kanji leading-none"
                                 style={{
-                                  fontFamily:
-                                    SHEET_PREVIEW_FONT_STACKS.fallbackKanji,
                                   fontSize:
                                     headerBoxPx *
                                     (1 - S.entry.headerKanjiPadRatio * 2) *
@@ -408,7 +404,7 @@ export function PrintablePracticeSheet({
                               <h3
                                 className="font-bold min-w-0 flex-1"
                                 style={{
-                                  fontFamily: SHEET_PREVIEW_FONT_STACKS.heading,
+                                  fontFamily: `'${S.fonts.heading}', serif`,
                                   fontSize: mmToPx(S.entry.meaningSizeMm),
                                   lineHeight: S.entry.meaningLineHeight,
                                   color: C.ink,

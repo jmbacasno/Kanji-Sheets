@@ -2,10 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Download,
   Eye,
   FileSearch,
-  Maximize2,
   Printer,
   Trash2,
 } from 'lucide-react';
@@ -23,11 +21,9 @@ interface SheetContextMenuProps {
   entryIndex: number;
   totalEntries: number;
   onClose: () => void;
-  onPreviewFullPdf: () => void;
-  onPreviewSinglePdf: (entry: KanjiEntry) => void;
   onQuickZoomPreview: (pageIndex: number) => void;
+  onPreviewSingleSheet: (entry: KanjiEntry) => void;
   onPrint: () => void;
-  onDownloadPdf: () => void;
   onMoveKanji: (index: number, direction: -1 | 1) => void;
   onRemoveKanji: (character: string) => void;
 }
@@ -37,11 +33,9 @@ export function SheetContextMenu({
   entryIndex,
   totalEntries,
   onClose,
-  onPreviewFullPdf,
-  onPreviewSinglePdf,
   onQuickZoomPreview,
+  onPreviewSingleSheet,
   onPrint,
-  onDownloadPdf,
   onMoveKanji,
   onRemoveKanji,
 }: SheetContextMenuProps) {
@@ -129,12 +123,12 @@ export function SheetContextMenu({
           role="menuitem"
           onClick={() => {
             onClose();
-            onPreviewFullPdf();
+            onQuickZoomPreview(menu.pageIndex);
           }}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
         >
           <Eye className="w-3.5 h-3.5 text-[#A92F25] shrink-0" aria-hidden="true" />
-          <span>Preview full sheet (PDF)</span>
+          <span>Inspect page {menu.pageIndex + 1}</span>
         </button>
 
         {targetEntry && (
@@ -143,27 +137,14 @@ export function SheetContextMenu({
             role="menuitem"
             onClick={() => {
               onClose();
-              onPreviewSinglePdf(targetEntry);
+              onPreviewSingleSheet(targetEntry);
             }}
             className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
           >
             <FileSearch className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-            <span>Preview {targetEntry.character} only (PDF)</span>
+            <span>Focus sheet: {targetEntry.character}</span>
           </button>
         )}
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            onClose();
-            onQuickZoomPreview(menu.pageIndex);
-          }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
-        >
-          <Maximize2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-          <span>Inspect page {menu.pageIndex + 1}</span>
-        </button>
       </div>
 
       <div className="my-1.5 h-px bg-border" />
@@ -179,20 +160,7 @@ export function SheetContextMenu({
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
         >
           <Printer className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-          <span>Print sheet</span>
-        </button>
-
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            onClose();
-            onDownloadPdf();
-          }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
-        >
-          <Download className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
-          <span>Download PDF</span>
+          <span>Print / Save PDF</span>
         </button>
       </div>
 
