@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Kanji Sheet — Printable Kanji Practice Sheet Generator</title>
     <meta
       name="description"
@@ -28,7 +28,7 @@
       } catch {}
     </script>
   </head>
-  <body class="min-h-screen bg-background text-foreground font-body antialiased selection:bg-[#A92F25]/15">
+  <body class="h-dvh print:h-auto bg-background text-foreground font-body antialiased selection:bg-[#A92F25]/15">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

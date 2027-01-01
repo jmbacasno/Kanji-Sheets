@@ -278,8 +278,19 @@ export function App() {
       const target = container?.querySelector<HTMLElement>(
         `[data-sheet-page-index="${clamped}"]`
       );
-      if (target) {
-        target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      if (container && target) {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const rawTop =
+          container.scrollTop + (targetRect.top - containerRect.top) - 24;
+        const maxTop = Math.max(
+          0,
+          container.scrollHeight - container.clientHeight
+        );
+        container.scrollTo({
+          top: Math.max(0, Math.min(rawTop, maxTop)),
+          behavior: 'auto',
+        });
       }
     },
     [pages.length]
