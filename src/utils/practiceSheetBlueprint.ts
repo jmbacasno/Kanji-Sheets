@@ -57,12 +57,12 @@ export const SHEET_STYLE_MM = {
   strokeStrip: {
     padRatio: 0.08,
     borderWidthMm: 0.2,
-    svgStrokeWidth: 5.8,
+    svgStrokeWidth: 4,
   },
   grid: {
     borderWidthMm: 0.254, // 0.72pt
     cellPadRatio: 0.08,
-    kanjiStrokeWidth: 5.2,
+    kanjiStrokeWidth: 4,
     traceOpacity: 0.2,
     fallbackFontScale: 96 / 109,
     guideStrokeWidthCrosshair: 0.9,
