@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -178,27 +179,105 @@ export function App() {
 
   const effectiveZoomPct = zoom === 'fit' ? fitZoomPct : zoom;
 
-  const handleZoomOut = useCallback(() => {
-    setZoom((prev) => {
-      const current = prev === 'fit' ? fitZoomPct : prev;
-      const next =
-        prev === 'fit'
-          ? Math.floor((current - 1) / ZOOM_STEP) * ZOOM_STEP
-          : current - ZOOM_STEP;
-      return Math.max(MIN_ZOOM, next);
+  const zoomAnchorRef = useRef<{
+    pageIndex: number;
+    pageRx: number;
+    pageRy: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+
+  const captureZoomAnchor = useCallback((clientX?: number, clientY?: number) => {
+    const container = paperCanvasRef.current;
+    if (!container) return;
+    const frames = container.querySelectorAll<HTMLElement>(
+      '[data-sheet-page-index]'
+    );
+    if (frames.length === 0) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const focalX = clientX ?? containerRect.left + containerRect.width / 2;
+    const focalY = clientY ?? containerRect.top + containerRect.height / 2;
+
+    let bestFrame = frames[0];
+    let bestDist = Number.POSITIVE_INFINITY;
+    frames.forEach((frame) => {
+      const rect = frame.getBoundingClientRect();
+      const dist =
+        focalY < rect.top
+          ? rect.top - focalY
+          : focalY > rect.bottom
+            ? focalY - rect.bottom
+            : 0;
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestFrame = frame;
+      }
     });
-  }, [fitZoomPct]);
+
+    const pageRect = bestFrame.getBoundingClientRect();
+    if (pageRect.width <= 0 || pageRect.height <= 0) return;
+
+    zoomAnchorRef.current = {
+      pageIndex: Number(bestFrame.dataset.sheetPageIndex ?? '0'),
+      pageRx: (focalX - pageRect.left) / pageRect.width,
+      pageRy: (focalY - pageRect.top) / pageRect.height,
+      offsetX: focalX - containerRect.left,
+      offsetY: focalY - containerRect.top,
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const anchor = zoomAnchorRef.current;
+    if (!anchor) return;
+    zoomAnchorRef.current = null;
+
+    const container = paperCanvasRef.current;
+    const target = container?.querySelector<HTMLElement>(
+      `[data-sheet-page-index="${anchor.pageIndex}"]`
+    );
+    if (!container || !target) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const pageRect = target.getBoundingClientRect();
+    const desiredX = containerRect.left + anchor.offsetX;
+    const desiredY = containerRect.top + anchor.offsetY;
+    const actualX = pageRect.left + anchor.pageRx * pageRect.width;
+    const actualY = pageRect.top + anchor.pageRy * pageRect.height;
+
+    container.scrollLeft += actualX - desiredX;
+    container.scrollTop += actualY - desiredY;
+  }, [zoom]);
+
+  const handleZoomOut = useCallback(() => {
+    const next = Math.max(
+      MIN_ZOOM,
+      zoom === 'fit'
+        ? Math.floor((fitZoomPct - 1) / ZOOM_STEP) * ZOOM_STEP
+        : zoom - ZOOM_STEP
+    );
+    if (next === effectiveZoomPct && zoom !== 'fit') return;
+    captureZoomAnchor();
+    setZoom(next);
+  }, [zoom, fitZoomPct, effectiveZoomPct, captureZoomAnchor]);
 
   const handleZoomIn = useCallback(() => {
-    setZoom((prev) => {
-      const current = prev === 'fit' ? fitZoomPct : prev;
-      const next =
-        prev === 'fit'
-          ? Math.ceil((current + 1) / ZOOM_STEP) * ZOOM_STEP
-          : current + ZOOM_STEP;
-      return Math.min(MAX_ZOOM, next);
-    });
-  }, [fitZoomPct]);
+    const next = Math.min(
+      MAX_ZOOM,
+      zoom === 'fit'
+        ? Math.ceil((fitZoomPct + 1) / ZOOM_STEP) * ZOOM_STEP
+        : zoom + ZOOM_STEP
+    );
+    if (next === effectiveZoomPct && zoom !== 'fit') return;
+    captureZoomAnchor();
+    setZoom(next);
+  }, [zoom, fitZoomPct, effectiveZoomPct, captureZoomAnchor]);
+
+  const handleZoomFit = useCallback(() => {
+    if (zoom === 'fit') return;
+    captureZoomAnchor();
+    setZoom('fit');
+  }, [zoom, captureZoomAnchor]);
 
   const handleFitScaleChange = useCallback((scale: number) => {
     setFitZoomPct(Math.round(scale * 100));
@@ -217,6 +296,8 @@ export function App() {
     let startDist = 0;
     let startZoom = effectiveZoomPctRef.current;
     let pendingZoom: number | null = null;
+    let lastMidX = 0;
+    let lastMidY = 0;
     let rafId = 0;
 
     const getDistance = (t1: Touch, t2: Touch) =>
@@ -233,6 +314,8 @@ export function App() {
       if (e.touches.length !== 2 || startDist <= 0) return;
       e.preventDefault();
       const dist = getDistance(e.touches[0], e.touches[1]);
+      lastMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      lastMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       const next = Math.max(
         MIN_ZOOM,
         Math.min(MAX_ZOOM, Math.round(startZoom * (dist / startDist)))
@@ -242,7 +325,10 @@ export function App() {
         rafId = window.requestAnimationFrame(() => {
           rafId = 0;
           if (pendingZoom !== null) {
-            setZoom(pendingZoom);
+            if (pendingZoom !== effectiveZoomPctRef.current) {
+              captureZoomAnchor(lastMidX, lastMidY);
+              setZoom(pendingZoom);
+            }
             pendingZoom = null;
           }
         });
@@ -267,7 +353,7 @@ export function App() {
       container.removeEventListener('touchcancel', handleTouchEnd);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [captureZoomAnchor]);
 
   const handleJumpToPage = useCallback(
     (pageIndex: number) => {
@@ -769,7 +855,7 @@ export function App() {
                   aria-label="Fit to width"
                   title="Fit to width"
                   aria-pressed={zoom === 'fit'}
-                  onClick={() => setZoom('fit')}
+                  onClick={handleZoomFit}
                   className={cn(
                     'h-8 w-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-0.5',
                     zoom === 'fit'
