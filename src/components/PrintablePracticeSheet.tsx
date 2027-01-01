@@ -219,7 +219,7 @@ export function PrintablePracticeSheet({
             key={`sheet-frame-${page.pageIndex}`}
             data-sheet-page-index={page.pageIndex}
             className={cn(
-              'practice-sheet-scale-frame relative shrink-0 scroll-mt-6',
+              'practice-sheet-scale-frame relative shrink-0 scroll-mt-6 overflow-hidden rounded-[2px] shadow-[0_0_0_1px_#DDD9CE,0_8px_32px_-8px_rgba(29,28,26,0.14)]',
               shouldShow ? 'block' : 'hidden print:block'
             )}
             style={{
@@ -234,7 +234,7 @@ export function PrintablePracticeSheet({
                 onSheetContextMenu(e, page.pageIndex, undefined);
               }}
               className={cn(
-                'practice-sheet-page bg-white text-[#1F1D1B] shadow-[0_8px_32px_-8px_rgba(29,28,26,0.14)] border border-[#DDD9CE] rounded-[2px] overflow-hidden flex flex-col justify-between select-none box-border',
+                'practice-sheet-page bg-white text-[#1F1D1B] overflow-hidden flex flex-col justify-between select-none box-border',
                 onSheetContextMenu && 'cursor-context-menu'
               )}
               style={{

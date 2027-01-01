@@ -10,8 +10,8 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Menu,
   Minus,
-  PanelLeft,
   Plus,
   Printer,
   Scan,
@@ -517,10 +517,9 @@ export function App() {
             onClick={() => setMobilePanelOpen(true)}
             aria-label="Open kanji panel"
             title="Kanji"
-            className="h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="h-9 w-9 rounded-lg hover:bg-muted text-foreground inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
-            <PanelLeft className="w-4 h-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Kanji</span>
+            <Menu className="w-5 h-5" aria-hidden="true" />
           </button>
         </div>
       </header>
@@ -599,7 +598,7 @@ export function App() {
           {/* Paper Canvas */}
           <div
             ref={paperCanvasRef}
-            className="flex-1 min-h-0 overflow-x-auto overflow-y-auto touch-pan-x touch-pan-y print:block print:min-h-0 print:p-0 print:overflow-visible"
+            className="flex-1 min-h-0 overflow-x-auto overflow-y-auto overscroll-contain touch-pan-x touch-pan-y print:block print:min-h-0 print:p-0 print:overflow-visible"
           >
             {selectedEntries.length === 0 ? (
               <div className="print:hidden min-h-full p-5 sm:p-8 lg:p-10 flex items-center justify-center">
@@ -627,7 +626,7 @@ export function App() {
             ) : (
               <div
                 className={cn(
-                  'p-5 sm:p-8 lg:p-10 pb-24 sm:pb-24 lg:pb-24 print:p-0 print:block print:min-w-0 print:max-w-none print:w-full',
+                  'p-5 sm:p-8 lg:p-10 pb-[calc(4.75rem+env(safe-area-inset-bottom))] sm:pb-20 lg:pb-20 print:p-0 print:block print:min-w-0 print:max-w-none print:w-full',
                   zoom === 'fit'
                     ? 'w-full max-w-[820px] mx-auto print:mx-0'
                     : 'w-max min-w-full flex flex-col items-center'
@@ -652,7 +651,7 @@ export function App() {
             <div
               role="toolbar"
               aria-label="Sheet preview controls"
-              className="print:hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-1.5rem)] rounded-full border border-border bg-panel/95 backdrop-blur-sm shadow-[0_10px_30px_-8px_rgba(0,0,0,0.2),0_4px_12px_-4px_rgba(0,0,0,0.1)] px-2 py-1.5 flex items-center gap-1"
+              className="print:hidden absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-1.5rem)] rounded-full border border-border bg-panel/95 backdrop-blur-sm shadow-[0_10px_30px_-8px_rgba(0,0,0,0.2),0_4px_12px_-4px_rgba(0,0,0,0.1)] px-2 py-1.5 flex items-center gap-1"
             >
               {/* Page navigation: < [input] of [total] > */}
               <div className="flex items-center gap-1" aria-label="Page navigation">

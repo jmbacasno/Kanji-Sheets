@@ -61,6 +61,8 @@
   html,
   body {
     @apply bg-background text-foreground font-body antialiased;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   html {
@@ -128,6 +130,8 @@
     height: auto !important;
     overflow: visible !important;
     margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
     break-inside: avoid;
     page-break-inside: avoid;
     break-after: page;
