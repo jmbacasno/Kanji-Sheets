@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
@@ -441,13 +441,19 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
   const [fitScale, setFitScale] = useState(0.88);
   const [isBrowserPrinting, setIsBrowserPrinting] = useState(false);
   const onFitScaleChangeRef = useRef(onFitScaleChange);
+  const forceRenderAllRef = useRef(forceRenderAll);
+
+  useLayoutEffect(() => {
+    forceRenderAllRef.current = forceRenderAll;
+  }, [forceRenderAll]);
 
   useEffect(() => {
     const handleBeforePrint = () => {
+      if (forceRenderAllRef.current) return;
       flushSync(() => setIsBrowserPrinting(true));
     };
     const handleAfterPrint = () => {
-      setIsBrowserPrinting(false);
+      startTransition(() => setIsBrowserPrinting(false));
     };
     window.addEventListener('beforeprint', handleBeforePrint);
     window.addEventListener('afterprint', handleAfterPrint);

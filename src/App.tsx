@@ -1,4 +1,5 @@
 import {
+  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -340,15 +341,22 @@ export function App() {
       if (nextTitle) {
         document.title = nextTitle;
       }
-      const restore = () => {
+
+      const restoreTitle = () => {
         document.title = previousTitle;
-        setIsPreparingPrint(false);
-        window.removeEventListener('afterprint', restore);
       };
-      window.addEventListener('afterprint', restore);
+      const titleTimer = window.setTimeout(restoreTitle, 1000);
+
+      const handleAfterPrint = () => {
+        window.clearTimeout(titleTimer);
+        restoreTitle();
+        window.removeEventListener('afterprint', handleAfterPrint);
+        startTransition(() => setIsPreparingPrint(false));
+      };
+
+      window.addEventListener('afterprint', handleAfterPrint);
       flushSync(() => setIsPreparingPrint(true));
       window.print();
-      window.setTimeout(restore, 1000);
     },
     [selectedEntries.length, focusEntry, options.title]
   );
