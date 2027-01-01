@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { Moon, RotateCcw, Sun } from 'lucide-react';
 import {
   DEFAULT_PRACTICE_SHEET_OPTIONS,
   type GridStyle,
@@ -10,6 +10,8 @@ import { cn } from '@/utils/cn';
 
 interface SheetOptionsPanelProps {
   options: PracticeSheetOptions;
+  theme: 'light' | 'dark';
+  onThemeChange: (next: 'light' | 'dark') => void;
   onChange: <K extends keyof PracticeSheetOptions>(
     key: K,
     value: PracticeSheetOptions[K]
@@ -101,6 +103,8 @@ function ToggleRow({
 
 export function SheetOptionsPanel({
   options,
+  theme,
+  onThemeChange,
   onChange,
   onReset,
 }: SheetOptionsPanelProps) {
@@ -209,6 +213,40 @@ export function SheetOptionsPanel({
           checked={options.showStrokeOrder}
           onToggle={(v) => onChange('showStrokeOrder', v)}
         />
+      </div>
+
+      <div className="pt-3 border-t border-border space-y-1.5">
+        <span className="text-xs font-medium text-muted-foreground">Theme</span>
+        <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-muted rounded-lg">
+          <button
+            type="button"
+            aria-pressed={theme === 'light'}
+            onClick={() => onThemeChange('light')}
+            className={cn(
+              'px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5',
+              theme === 'light'
+                ? 'bg-panel text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Sun className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Light</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={theme === 'dark'}
+            onClick={() => onThemeChange('dark')}
+            className={cn(
+              'px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5',
+              theme === 'dark'
+                ? 'bg-panel text-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Moon className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Dark</span>
+          </button>
+        </div>
       </div>
 
       {isModified && (

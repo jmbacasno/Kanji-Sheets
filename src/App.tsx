@@ -10,13 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Loader2,
   Minus,
-  Moon,
   PanelLeft,
   Plus,
   Printer,
-  Sun,
+  Scan,
 } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import {
@@ -56,7 +54,6 @@ export function App() {
   const [strokesByChar, setStrokesByChar] = useState<
     Record<string, KanjiStrokeData>
   >({});
-  const [isLoadingStrokes, setIsLoadingStrokes] = useState(true);
 
   const [selectedChars, setSelectedChars] = useState<string[]>(() => {
     const saved = loadLastSession();
@@ -88,6 +85,7 @@ export function App() {
   });
 
   const [currentPage, setCurrentPage] = useState(0);
+  const [draftPageInput, setDraftPageInput] = useState<string | null>(null);
   const [zoom, setZoom] = useState<ZoomMode>('fit');
   const [fitZoomPct, setFitZoomPct] = useState(88);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
@@ -147,9 +145,6 @@ export function App() {
       })
       .catch(() => {
         // Fallback typography will render gracefully if stroke file fails
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingStrokes(false);
       });
 
     return () => {
@@ -207,6 +202,71 @@ export function App() {
 
   const handleFitScaleChange = useCallback((scale: number) => {
     setFitZoomPct(Math.round(scale * 100));
+  }, []);
+
+  const effectiveZoomPctRef = useRef(effectiveZoomPct);
+  useEffect(() => {
+    effectiveZoomPctRef.current = effectiveZoomPct;
+  }, [effectiveZoomPct]);
+
+  // Two-finger pinch-to-zoom on the preview canvas (keeps 1-finger pan/scroll native)
+  useEffect(() => {
+    const container = paperCanvasRef.current;
+    if (!container) return;
+
+    let startDist = 0;
+    let startZoom = effectiveZoomPctRef.current;
+    let pendingZoom: number | null = null;
+    let rafId = 0;
+
+    const getDistance = (t1: Touch, t2: Touch) =>
+      Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    const handleTouchStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        startDist = getDistance(e.touches[0], e.touches[1]);
+        startZoom = effectiveZoomPctRef.current;
+      }
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length !== 2 || startDist <= 0) return;
+      e.preventDefault();
+      const dist = getDistance(e.touches[0], e.touches[1]);
+      const next = Math.max(
+        MIN_ZOOM,
+        Math.min(MAX_ZOOM, Math.round(startZoom * (dist / startDist)))
+      );
+      pendingZoom = next;
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          if (pendingZoom !== null) {
+            setZoom(pendingZoom);
+            pendingZoom = null;
+          }
+        });
+      }
+    };
+
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length < 2) {
+        startDist = 0;
+      }
+    };
+
+    container.addEventListener('touchstart', handleTouchStart, { passive: true });
+    container.addEventListener('touchmove', handleTouchMove, { passive: false });
+    container.addEventListener('touchend', handleTouchEnd, { passive: true });
+    container.addEventListener('touchcancel', handleTouchEnd, { passive: true });
+
+    return () => {
+      container.removeEventListener('touchstart', handleTouchStart);
+      container.removeEventListener('touchmove', handleTouchMove);
+      container.removeEventListener('touchend', handleTouchEnd);
+      container.removeEventListener('touchcancel', handleTouchEnd);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   const handleJumpToPage = useCallback(
@@ -442,11 +502,11 @@ export function App() {
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-background text-foreground lg:overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
+    <div className="h-dvh flex flex-col bg-background text-foreground overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
 
-      {/* Top Bar */}
-      <header className="print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 lg:px-6 flex items-center justify-between gap-4 z-30">
+      {/* Mobile Top Bar (hidden on desktop; app name lives in SidePanel) */}
+      <header className="lg:hidden print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 flex items-center justify-between gap-4 z-30">
         <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
           Kanji Sheet
         </span>
@@ -457,39 +517,10 @@ export function App() {
             onClick={() => setMobilePanelOpen(true)}
             aria-label="Open kanji panel"
             title="Kanji"
-            className="lg:hidden h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <PanelLeft className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Kanji</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-            className="h-9 w-9 sm:w-auto sm:px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Moon className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span className="hidden sm:inline">
-              {theme === 'dark' ? 'Light' : 'Dark'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={selectedEntries.length === 0}
-            onClick={() => handlePrint()}
-            aria-label="Print"
-            title="Print"
-            className="h-9 w-9 sm:w-auto sm:px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
-          >
-            <Printer className="w-4 h-4 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Print</span>
           </button>
         </div>
       </header>
@@ -509,6 +540,8 @@ export function App() {
             loadError={loadError}
             selectedChars={selectedChars}
             options={options}
+            theme={theme}
+            onThemeChange={setTheme}
             savedSheets={savedSheets}
             onToggleChar={handleToggleChar}
             onAddChars={handleAddChars}
@@ -540,6 +573,8 @@ export function App() {
                 loadError={loadError}
                 selectedChars={selectedChars}
                 options={options}
+                theme={theme}
+                onThemeChange={setTheme}
                 savedSheets={savedSheets}
                 onToggleChar={handleToggleChar}
                 onAddChars={handleAddChars}
@@ -560,128 +595,11 @@ export function App() {
         )}
 
         {/* Right Side: Sheet Preview Desk */}
-        <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-canvas print:block print:min-h-0 print:overflow-visible print:bg-white">
-          {/* Preview Toolbar */}
-          <div className="print:hidden min-h-11 px-4 lg:px-6 py-2 border-b border-border bg-panel/80 backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 shrink-0">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
-              <span className="font-medium text-foreground whitespace-nowrap">
-                Sheet preview
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="whitespace-nowrap">{paperDim.label}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums whitespace-nowrap">
-                {pages.length} {pages.length === 1 ? 'page' : 'pages'}
-              </span>
-              {isLoadingStrokes && options.showStrokeOrder && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1 whitespace-nowrap">
-                    <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-                    <span>Loading strokes…</span>
-                  </span>
-                </>
-              )}
-              <span className="hidden xl:inline text-muted-foreground/80">
-                <span aria-hidden="true" className="mr-2">·</span>
-                Right-click sheet to preview
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Page jump navigation */}
-              {pages.length > 1 && (
-                <div
-                  className="flex items-center gap-1"
-                  aria-label="Page navigation"
-                >
-                  <button
-                    type="button"
-                    aria-label="Previous page"
-                    disabled={safePageIndex <= 0}
-                    onClick={() => handleJumpToPage(safePageIndex - 1)}
-                    className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-
-                  <select
-                    aria-label="Jump to page"
-                    value={safePageIndex}
-                    onChange={(e) => handleJumpToPage(Number(e.target.value))}
-                    className="h-7 px-2 rounded-md border border-border bg-panel text-xs font-medium tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 cursor-pointer"
-                  >
-                    {pages.map((page) => (
-                      <option key={`jump-${page.pageIndex}`} value={page.pageIndex}>
-                        {page.pageIndex + 1} / {pages.length}
-                      </option>
-                    ))}
-                  </select>
-
-                  <button
-                    type="button"
-                    aria-label="Next page"
-                    disabled={safePageIndex >= pages.length - 1}
-                    onClick={() => handleJumpToPage(safePageIndex + 1)}
-                    className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
-
-              {/* Zoom controls */}
-              <div className="flex items-center gap-1" aria-label="Zoom controls">
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  title="Zoom out"
-                  disabled={effectiveZoomPct <= MIN_ZOOM}
-                  onClick={handleZoomOut}
-                  className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
-                >
-                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-
-                <span
-                  aria-live="polite"
-                  className="min-w-[42px] text-center text-xs font-medium tabular-nums text-foreground whitespace-nowrap"
-                >
-                  {Math.round(effectiveZoomPct)}%
-                </span>
-
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  title="Zoom in"
-                  disabled={effectiveZoomPct >= MAX_ZOOM}
-                  onClick={handleZoomIn}
-                  className="h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default"
-                >
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-
-                <button
-                  type="button"
-                  aria-pressed={zoom === 'fit'}
-                  onClick={() => setZoom('fit')}
-                  className={cn(
-                    'h-7 px-2.5 rounded-md border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap',
-                    zoom === 'fit'
-                      ? 'border-foreground/20 bg-foreground text-background'
-                      : 'border-border bg-panel text-foreground hover:bg-muted'
-                  )}
-                >
-                  Fit
-                </button>
-              </div>
-            </div>
-          </div>
-
+        <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-canvas print:block print:min-h-0 print:overflow-visible print:bg-white">
           {/* Paper Canvas */}
           <div
             ref={paperCanvasRef}
-            className="flex-1 min-h-0 overflow-x-auto overflow-y-auto print:block print:min-h-0 print:p-0 print:overflow-visible"
+            className="flex-1 min-h-0 overflow-x-auto overflow-y-auto touch-pan-x touch-pan-y print:block print:min-h-0 print:p-0 print:overflow-visible"
           >
             {selectedEntries.length === 0 ? (
               <div className="print:hidden min-h-full p-5 sm:p-8 lg:p-10 flex items-center justify-center">
@@ -709,7 +627,7 @@ export function App() {
             ) : (
               <div
                 className={cn(
-                  'p-5 sm:p-8 lg:p-10 print:p-0 print:block print:min-w-0 print:max-w-none print:w-full',
+                  'p-5 sm:p-8 lg:p-10 pb-24 sm:pb-24 lg:pb-24 print:p-0 print:block print:min-w-0 print:max-w-none print:w-full',
                   zoom === 'fit'
                     ? 'w-full max-w-[820px] mx-auto print:mx-0'
                     : 'w-max min-w-full flex flex-col items-center'
@@ -728,6 +646,147 @@ export function App() {
               </div>
             )}
           </div>
+
+          {/* Floating Bottom-Center Controls */}
+          {selectedEntries.length > 0 && (
+            <div
+              role="toolbar"
+              aria-label="Sheet preview controls"
+              className="print:hidden absolute bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-1.5rem)] rounded-full border border-border bg-panel/95 backdrop-blur-sm shadow-[0_10px_30px_-8px_rgba(0,0,0,0.2),0_4px_12px_-4px_rgba(0,0,0,0.1)] px-2 py-1.5 flex items-center gap-1"
+            >
+              {/* Page navigation: < [input] of [total] > */}
+              <div className="flex items-center gap-1" aria-label="Page navigation">
+                <button
+                  type="button"
+                  aria-label="Previous page"
+                  title="Previous page"
+                  disabled={safePageIndex <= 0}
+                  onClick={() => handleJumpToPage(safePageIndex - 1)}
+                  className="h-8 w-7 rounded-full hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+                >
+                  <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                </button>
+
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    aria-label="Current page number"
+                    disabled={pages.length <= 1}
+                    value={draftPageInput ?? String(safePageIndex + 1)}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '');
+                      setDraftPageInput(digits);
+                    }}
+                    onBlur={() => {
+                      if (draftPageInput !== null && draftPageInput !== '') {
+                        const parsed = Number.parseInt(draftPageInput, 10);
+                        if (!Number.isNaN(parsed)) {
+                          handleJumpToPage(parsed - 1);
+                        }
+                      }
+                      setDraftPageInput(null);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        const parsed = Number.parseInt(
+                          draftPageInput ?? String(safePageIndex + 1),
+                          10
+                        );
+                        if (!Number.isNaN(parsed)) {
+                          handleJumpToPage(parsed - 1);
+                        }
+                        setDraftPageInput(null);
+                        e.currentTarget.blur();
+                      } else if (e.key === 'Escape') {
+                        setDraftPageInput(null);
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    className="h-7 w-9 rounded-md border border-border bg-background text-center text-xs font-medium tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring/35 disabled:opacity-70"
+                  />
+                  <span>of</span>
+                  <span className="tabular-nums font-medium text-foreground">
+                    {pages.length}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="Next page"
+                  title="Next page"
+                  disabled={safePageIndex >= pages.length - 1}
+                  onClick={() => handleJumpToPage(safePageIndex + 1)}
+                  className="h-8 w-7 rounded-full hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+                >
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
+
+              {/* Zoom controls: - [percent] + [fit] */}
+              <div className="flex items-center gap-0.5" aria-label="Zoom controls">
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  title="Zoom out"
+                  disabled={effectiveZoomPct <= MIN_ZOOM}
+                  onClick={handleZoomOut}
+                  className="hidden sm:inline-flex h-8 w-7 rounded-full hover:bg-muted items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+                >
+                  <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <span
+                  aria-live="polite"
+                  className="min-w-[38px] text-center text-xs font-medium tabular-nums text-foreground whitespace-nowrap"
+                >
+                  {Math.round(effectiveZoomPct)}%
+                </span>
+
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  title="Zoom in"
+                  disabled={effectiveZoomPct >= MAX_ZOOM}
+                  onClick={handleZoomIn}
+                  className="hidden sm:inline-flex h-8 w-7 rounded-full hover:bg-muted items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Fit to width"
+                  title="Fit to width"
+                  aria-pressed={zoom === 'fit'}
+                  onClick={() => setZoom('fit')}
+                  className={cn(
+                    'h-8 w-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-0.5',
+                    zoom === 'fit'
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                  )}
+                >
+                  <Scan className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+
+              <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
+
+              <button
+                type="button"
+                aria-label="Print sheet"
+                title="Print sheet"
+                onClick={() => handlePrint()}
+                className="h-8 w-8 rounded-full bg-[#A92F25] hover:bg-[#8E261E] active:scale-[0.96] text-white inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
+              >
+                <Printer className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </main>
       </div>
 

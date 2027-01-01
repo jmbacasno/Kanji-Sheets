@@ -15,6 +15,8 @@ interface SidePanelProps {
   loadError: string | null;
   selectedChars: string[];
   options: PracticeSheetOptions;
+  theme: 'light' | 'dark';
+  onThemeChange: (next: 'light' | 'dark') => void;
   savedSheets: SavedSheetPreset[];
   onToggleChar: (character: string) => void;
   onAddChars: (characters: string[]) => void;
@@ -40,6 +42,8 @@ export function SidePanel({
   loadError,
   selectedChars,
   options,
+  theme,
+  onThemeChange,
   savedSheets,
   onToggleChar,
   onAddChars,
@@ -62,7 +66,24 @@ export function SidePanel({
       aria-label="Kanji selection and sheet settings"
       className="flex flex-col h-full bg-panel border-r border-border"
     >
-      <div className="px-4 pt-3 pb-0 border-b border-border flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 pt-3.5 pb-1 flex items-center justify-between gap-2 shrink-0">
+        <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
+          Kanji Sheet
+        </span>
+
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close kanji panel"
+            className="lg:hidden p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      <div className="px-4 pt-2 pb-0 border-b border-border flex items-center justify-between gap-2 shrink-0">
         <div
           role="tablist"
           aria-label="Side panel tabs"
@@ -106,17 +127,6 @@ export function SidePanel({
             );
           })}
         </div>
-
-        {onCloseMobile && (
-          <button
-            type="button"
-            onClick={onCloseMobile}
-            aria-label="Close kanji panel"
-            className="lg:hidden mb-2 p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4">
@@ -149,6 +159,8 @@ export function SidePanel({
         {activeTab === 'settings' && (
           <SheetOptionsPanel
             options={options}
+            theme={theme}
+            onThemeChange={onThemeChange}
             onChange={onOptionChange}
             onReset={onResetOptions}
           />
