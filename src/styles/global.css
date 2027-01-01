@@ -117,6 +117,17 @@
     print-color-adjust: exact;
   }
 
+  .rzpp-print-wrapper,
+  .rzpp-print-content {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   #practice-sheet-print-root,
   .practice-sheet-print-root {
     display: block !important;
