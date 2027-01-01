@@ -287,10 +287,7 @@ export function App() {
           0,
           container.scrollHeight - container.clientHeight
         );
-        container.scrollTo({
-          top: Math.max(0, Math.min(rawTop, maxTop)),
-          behavior: 'auto',
-        });
+        container.scrollTop = Math.max(0, Math.min(rawTop, maxTop));
       }
     },
     [pages.length]
@@ -513,11 +510,11 @@ export function App() {
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
   return (
-    <div className="h-dvh flex flex-col bg-background text-foreground overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
+    <div className="fixed inset-0 flex flex-col bg-background text-foreground overflow-hidden print:static print:inset-auto print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
 
       {/* Mobile Top Bar (hidden on desktop; app name lives in SidePanel) */}
-      <header className="lg:hidden print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 flex items-center justify-between gap-4 z-30">
+      <header className="lg:hidden print:hidden h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 border-b border-border bg-panel px-4 flex items-center justify-between gap-4 z-30">
         <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
           Kanji Sheet
         </span>
