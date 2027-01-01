@@ -11,49 +11,36 @@ import { cn } from '@/utils/cn';
 
 const C = S.colors;
 
-const GuideLinesSvg = memo(function GuideLinesSvg({
-  guide,
-}: {
-  guide: PracticeSheetBlueprint['guide'];
-}) {
-  if (guide.lines.length === 0 && guide.dots.length === 0) return null;
+function buildGuideBackgroundUrl(
+  guide: PracticeSheetBlueprint['guide']
+): string | undefined {
+  if (guide.lines.length === 0 && guide.dots.length === 0) return undefined;
 
-  return (
-    <svg
-      viewBox="0 0 100 100"
-      className="absolute inset-0 w-full h-full pointer-events-none"
-      aria-hidden="true"
-    >
-      {guide.lines.length > 0 && (
-        <g stroke={C.guide} strokeWidth={guide.strokeWidth}>
-          {guide.lines.map((line, i) => (
-            <line
-              key={`gl-${i}`}
-              x1={line.x1}
-              y1={line.y1}
-              x2={line.x2}
-              y2={line.y2}
-            />
-          ))}
-        </g>
-      )}
-      {guide.dots.length > 0 && (
-        <g fill={C.guide}>
-          {guide.dots.map((dot, i) => (
-            <circle key={`gd-${i}`} cx={dot.cx} cy={dot.cy} r={dot.r} />
-          ))}
-        </g>
-      )}
-    </svg>
-  );
-});
+  const linesMarkup =
+    guide.lines.length > 0
+      ? `<g stroke="${C.guide}" stroke-width="${guide.strokeWidth}">${guide.lines
+          .map(
+            (l) =>
+              `<line x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}"/>`
+          )
+          .join('')}</g>`
+      : '';
+  const dotsMarkup =
+    guide.dots.length > 0
+      ? `<g fill="${C.guide}">${guide.dots
+          .map((d) => `<circle cx="${d.cx}" cy="${d.cy}" r="${d.r}"/>`)
+          .join('')}</g>`
+      : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${linesMarkup}${dotsMarkup}</svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
 
 interface PracticeCellProps {
   sizePx: number;
   borderPx: number;
   character: string;
   strokeData?: KanjiStrokeData | null;
-  guide: PracticeSheetBlueprint['guide'];
+  guideBgUrl?: string;
   isModel: boolean;
   isTrace: boolean;
 }
@@ -63,7 +50,7 @@ const PracticeCell = memo(function PracticeCell({
   borderPx,
   character,
   strokeData,
-  guide,
+  guideBgUrl,
   isModel,
   isTrace,
 }: PracticeCellProps) {
@@ -80,12 +67,14 @@ const PracticeCell = memo(function PracticeCell({
         width: sizePx,
         height: sizePx,
         backgroundColor: C.paper,
+        backgroundImage: guideBgUrl,
+        backgroundSize: guideBgUrl ? '100% 100%' : undefined,
+        backgroundRepeat: guideBgUrl ? 'no-repeat' : undefined,
         borderColor: C.border,
         borderStyle: 'solid',
         borderWidth: `0 ${borderPx}px ${borderPx}px 0`,
       }}
     >
-      <GuideLinesSvg guide={guide} />
 
       {showKanjiVG && strokeData && (
         <div
@@ -135,7 +124,7 @@ interface SheetEntrySectionProps {
   item: PracticeSheetBlueprint['pages'][number]['entries'][number];
   pageIndex: number;
   strokeData: KanjiStrokeData | null;
-  guide: PracticeSheetBlueprint['guide'];
+  guideBgUrl?: string;
   showStrokeOrder: boolean;
   headerBoxPx: number;
   strokeBoxPx: number;
@@ -156,7 +145,7 @@ const SheetEntrySection = memo(
     item,
     pageIndex,
     strokeData,
-    guide,
+    guideBgUrl,
     showStrokeOrder,
     headerBoxPx,
     strokeBoxPx,
@@ -366,7 +355,7 @@ const SheetEntrySection = memo(
                   borderPx={borderPx}
                   character={entry.character}
                   strokeData={strokeData}
-                  guide={guide}
+                  guideBgUrl={guideBgUrl}
                   isModel={cell.isModel}
                   isTrace={cell.isTrace}
                 />
@@ -438,6 +427,11 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
   const blueprint = useMemo(
     () => buildPracticeSheetBlueprint(entries, options),
     [entries, options]
+  );
+
+  const guideBgUrl = useMemo(
+    () => buildGuideBackgroundUrl(blueprint.guide),
+    [blueprint.guide]
   );
 
   const { metrics } = blueprint;
@@ -618,7 +612,7 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
                       item={item}
                       pageIndex={page.pageIndex}
                       strokeData={strokesByChar[item.entry.character] ?? null}
-                      guide={blueprint.guide}
+                      guideBgUrl={guideBgUrl}
                       showStrokeOrder={blueprint.showStrokeOrder}
                       headerBoxPx={headerBoxPx}
                       strokeBoxPx={strokeBoxPx}

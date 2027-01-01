@@ -3,6 +3,7 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type MouseEvent,
 } from 'react';
@@ -330,9 +331,20 @@ export function App() {
     });
   }, []);
 
+  const printCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      printCleanupRef.current?.();
+      printCleanupRef.current = null;
+    };
+  }, []);
+
   const handlePrint = useCallback(
     (customTitle?: string) => {
       if (selectedEntries.length === 0 && !focusEntry) return;
+      printCleanupRef.current?.();
+
       const previousTitle = document.title;
       const nextTitle = (customTitle || options.title).trim();
       if (nextTitle) {
@@ -345,12 +357,20 @@ export function App() {
       const titleTimer = window.setTimeout(restoreTitle, 1000);
 
       const handleAfterPrint = () => {
+        cleanup();
+      };
+
+      const cleanup = () => {
         window.clearTimeout(titleTimer);
         restoreTitle();
         window.removeEventListener('afterprint', handleAfterPrint);
+        if (printCleanupRef.current === cleanup) {
+          printCleanupRef.current = null;
+        }
       };
 
-      window.addEventListener('afterprint', handleAfterPrint);
+      printCleanupRef.current = cleanup;
+      window.addEventListener('afterprint', handleAfterPrint, { once: true });
       window.print();
     },
     [selectedEntries.length, focusEntry, options.title]
