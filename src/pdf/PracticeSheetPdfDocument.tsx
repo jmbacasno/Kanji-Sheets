@@ -300,7 +300,7 @@ export function PracticeSheetPdfDocument({
   const tableWidthPt = cellSizePt * blueprint.boxesPerRow;
 
   return (
-    <Document title={blueprint.title} author="Kanji Grid">
+    <Document title={blueprint.title} author="Kanji Sheet">
       {blueprint.pages.map((page) => (
         <Page
           key={`pdf-page-${page.pageIndex}`}

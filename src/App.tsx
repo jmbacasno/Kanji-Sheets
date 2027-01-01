@@ -393,7 +393,7 @@ export function App() {
       {/* Top Bar (3-zone contract) */}
       <header className="print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 lg:px-6 flex items-center justify-between gap-8 z-30">
         <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
-          Kanji Grid
+          Kanji Sheet
         </span>
 
         <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">

@@ -74,7 +74,7 @@ export const SHEET_STYLE_MM = {
     paddingTopMm: 1.6,
     fontSizeMm: 2.35,
     lineHeight: 1.2,
-    brandLabel: 'Kanji Grid Practice Sheet',
+    brandLabel: 'Kanji Sheet',
   },
 } as const;
 
