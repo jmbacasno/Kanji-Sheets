@@ -357,35 +357,11 @@ export function App() {
     <div className="min-h-screen lg:h-screen flex flex-col bg-background text-foreground lg:overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
 
-      {/* Top Bar (3-zone contract) */}
-      <header className="print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 lg:px-6 flex items-center justify-between gap-8 z-30">
+      {/* Top Bar */}
+      <header className="print:hidden h-14 shrink-0 border-b border-border bg-panel px-4 lg:px-6 flex items-center justify-between gap-4 z-30">
         <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
           Kanji Sheet
         </span>
-
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-          <button
-            type="button"
-            disabled={selectedEntries.length === 0}
-            onClick={handleOpenInspect}
-            className="hover:text-foreground disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
-          >
-            Preview
-          </button>
-          <button
-            type="button"
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="hover:text-foreground transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1.5"
-          >
-            {theme === 'dark' ? (
-              <Sun className="w-4 h-4" aria-hidden="true" />
-            ) : (
-              <Moon className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
-        </nav>
 
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -399,12 +375,29 @@ export function App() {
 
           <button
             type="button"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            className="h-9 px-3 rounded-lg border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </span>
+          </button>
+
+          <button
+            type="button"
             disabled={selectedEntries.length === 0}
             onClick={() => handlePrint()}
             className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-45 transition-colors cursor-pointer disabled:cursor-default whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Print / Save PDF</span>
+            <span>Print Button</span>
           </button>
         </div>
       </header>
