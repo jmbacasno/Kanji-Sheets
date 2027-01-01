@@ -386,15 +386,6 @@ export function App() {
 
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
-  const previewWidthClass =
-    zoom === 'fit'
-      ? 'max-w-[740px]'
-      : zoom === 75
-        ? 'max-w-[560px]'
-        : zoom === 100
-          ? 'max-w-[794px]'
-          : 'max-w-[990px]';
-
   return (
     <div className="min-h-screen lg:h-screen flex flex-col bg-background text-foreground lg:overflow-hidden">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
@@ -691,8 +682,8 @@ export function App() {
             ) : (
               <div
                 className={cn(
-                  'w-full transition-all duration-150 print:max-w-none print:w-full',
-                  previewWidthClass
+                  'flex justify-center print:max-w-none print:w-full',
+                  zoom === 'fit' ? 'w-full max-w-[820px]' : 'w-max mx-auto'
                 )}
               >
                 <PrintablePracticeSheet
@@ -701,6 +692,7 @@ export function App() {
                   strokesByChar={strokesByChar}
                   activePageIndex={safePageIndex}
                   showAllPages={showAllPages}
+                  zoomScale={zoom === 'fit' ? undefined : zoom / 100}
                   onSheetContextMenu={handleSheetContextMenu}
                 />
               </div>

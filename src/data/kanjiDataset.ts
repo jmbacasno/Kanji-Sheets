@@ -9,7 +9,7 @@ let strokesPromise: Promise<Record<string, KanjiStrokeData>> | null = null;
 export async function loadKanjiDataset(): Promise<KanjiEntry[]> {
   if (cachedKanjiList) return cachedKanjiList;
   if (!kanjiListPromise) {
-    kanjiListPromise = fetch('/data/kanji.json')
+    kanjiListPromise = fetch(`${import.meta.env.BASE_URL}data/kanji.json`)
       .then((res) => {
         if (!res.ok) throw new Error('Failed to load kanji dataset');
         return res.json() as Promise<KanjiEntry[]>;
@@ -29,7 +29,7 @@ export async function loadKanjiDataset(): Promise<KanjiEntry[]> {
 export async function loadKanjiStrokes(): Promise<Record<string, KanjiStrokeData>> {
   if (cachedStrokesMap) return cachedStrokesMap;
   if (!strokesPromise) {
-    strokesPromise = fetch('/data/kanji-strokes.json')
+    strokesPromise = fetch(`${import.meta.env.BASE_URL}data/kanji-strokes.json`)
       .then((res) => {
         if (!res.ok) throw new Error('Failed to load stroke order dataset');
         return res.json() as Promise<Record<string, KanjiStrokeData>>;

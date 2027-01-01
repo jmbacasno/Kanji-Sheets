@@ -11,39 +11,22 @@ import {
   View,
 } from '@react-pdf/renderer';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
+import type { PracticeSheetOptions } from '@/types/sheet';
 import {
-  PRACTICE_SHEET_COLORS as C,
-  type GridStyle,
-  type PracticeSheetOptions,
-} from '@/types/sheet';
-import {
-  getSheetLayoutMetrics,
-  paginatePracticeSheet,
-} from '@/utils/paginatePracticeSheet';
+  SHEET_STYLE_MM as S,
+  buildPracticeSheetBlueprint,
+  mmToPt,
+  type PracticeSheetBlueprint,
+} from '@/utils/practiceSheetBlueprint';
 
-const MM_TO_PT = 72 / 25.4;
-const pt = (mm: number) => mm * MM_TO_PT;
-
-const CROSS_DASH_SEGMENTS: ReadonlyArray<readonly [number, number]> = [
-  [5, 9],
-  [12, 16],
-  [19, 23],
-  [26, 30],
-  [33, 37],
-  [40, 44],
-  [47, 50],
-];
-
-const DOT_OFFSETS = [5, 10, 15, 20, 25, 30, 35, 40, 45] as const;
-
-const BORDER_PT = 0.72;
-const GUIDE_STROKE_W = 0.9;
+const C = S.colors;
+const BORDER_PT = mmToPt(S.grid.borderWidthMm);
 
 const styles = StyleSheet.create({
   page: {
     backgroundColor: C.paper,
     color: C.ink,
-    fontFamily: 'Zen Maru Gothic',
+    fontFamily: S.fonts.body,
     flexDirection: 'column',
     justifyContent: 'space-between',
   },
@@ -55,98 +38,92 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderBottomWidth: 1.2,
+    borderBottomWidth: mmToPt(S.header.borderBottomMm),
     borderBottomColor: C.ink,
-    paddingBottom: pt(2.4),
-    marginBottom: pt(3.2),
+    paddingBottom: mmToPt(S.header.paddingBottomMm),
+    marginBottom: mmToPt(S.header.marginBottomMm),
   },
   headerTitle: {
-    fontFamily: 'Zen Old Mincho',
+    fontFamily: S.fonts.heading,
     fontWeight: 700,
-    fontSize: pt(5.8),
+    fontSize: mmToPt(S.header.titleSizeMm),
+    lineHeight: S.header.titleLineHeight,
     color: C.ink,
-    maxWidth: '58%',
+    maxWidth: S.header.titleMaxWidthPct,
   },
   headerFields: {
     flexDirection: 'column',
-    gap: pt(1.8),
+    gap: mmToPt(S.header.fieldsGapMm),
   },
   headerFieldGroup: {
     flexDirection: 'row',
     alignItems: 'flex-end',
-    gap: pt(1.8),
+    gap: mmToPt(S.header.fieldGroupGapMm),
   },
   headerFieldLabel: {
-    fontFamily: 'Zen Maru Gothic',
-    fontSize: pt(2.6),
+    fontFamily: S.fonts.body,
+    fontSize: mmToPt(S.header.labelSizeMm),
     color: C.muted,
-    width: pt(9.5),
+    width: mmToPt(S.header.labelWidthMm),
     textAlign: 'left',
   },
-  headerLineName: {
-    width: pt(52),
-    borderBottomWidth: 0.65,
+  headerLine: {
+    width: mmToPt(S.header.lineWidthMm),
+    borderBottomWidth: mmToPt(S.header.lineBorderBottomMm),
     borderBottomColor: C.border,
-    marginBottom: pt(0.3),
-  },
-  headerLineDate: {
-    width: pt(52),
-    borderBottomWidth: 0.65,
-    borderBottomColor: C.border,
-    marginBottom: pt(0.3),
+    marginBottom: mmToPt(S.header.lineOffsetBottomMm),
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderTopWidth: 0.55,
+    borderTopWidth: mmToPt(S.footer.borderTopMm),
     borderTopColor: C.lightBorder,
-    paddingTop: pt(1.6),
+    paddingTop: mmToPt(S.footer.paddingTopMm),
   },
   footerText: {
-    fontFamily: 'Zen Maru Gothic',
-    fontSize: pt(2.35),
+    fontFamily: S.fonts.body,
+    fontSize: mmToPt(S.footer.fontSizeMm),
+    lineHeight: S.footer.lineHeight,
     color: C.subtle,
   },
   kanjiInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: pt(4.5),
+    gap: mmToPt(S.entry.headerGapMm),
   },
   kanjiMetaColumn: {
     flexGrow: 1,
     flexShrink: 1,
     flexDirection: 'column',
     justifyContent: 'center',
-    gap: pt(1.2),
+    gap: mmToPt(S.entry.metaGapMm),
+  },
+  meaningRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: mmToPt(S.entry.meaningMetaGapMm),
   },
   meaningText: {
-    fontFamily: 'Zen Old Mincho',
+    fontFamily: S.fonts.heading,
     fontWeight: 700,
-    fontSize: pt(5.1),
+    fontSize: mmToPt(S.entry.meaningSizeMm),
+    lineHeight: S.entry.meaningLineHeight,
     color: C.ink,
-    lineHeight: 1.15,
+    flexShrink: 1,
   },
-  metaLine: {
-    fontFamily: 'Zen Maru Gothic',
-    fontWeight: 500,
-    fontSize: pt(3.0),
-    color: C.muted,
-    lineHeight: 1.25,
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: mmToPt(S.entry.labelDetailGapMm),
   },
-  readingLine: {
-    fontFamily: 'Zen Maru Gothic',
+  readingText: {
+    fontFamily: S.fonts.body,
     fontWeight: 400,
-    fontSize: pt(2.85),
+    fontSize: mmToPt(S.entry.readingSizeMm),
+    lineHeight: S.entry.readingLineHeight,
     color: C.muted,
-    lineHeight: 1.25,
-  },
-  exampleLine: {
-    fontFamily: 'Zen Maru Gothic',
-    fontWeight: 400,
-    fontSize: pt(2.75),
-    color: C.muted,
-    lineHeight: 1.25,
   },
   strokeStrip: {
     flexDirection: 'row',
@@ -157,56 +134,8 @@ const styles = StyleSheet.create({
   },
 });
 
-function PdfGuideLines({ gridStyle }: { gridStyle: GridStyle }) {
-  if (gridStyle === 'blank') return null;
-
-  if (gridStyle === 'crosshair') {
-    return (
-      <Svg
-        viewBox="0 0 100 100"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-        }}
-      >
-        <G stroke={C.guide} strokeWidth={GUIDE_STROKE_W}>
-          <Line x1={48} y1={50} x2={52} y2={50} />
-          <Line x1={50} y1={48} x2={50} y2={52} />
-          {CROSS_DASH_SEGMENTS.map(([from, to]) => (
-            <G key={`seg-${from}`}>
-              <Line x1={50} y1={50 - from} x2={50} y2={50 - to} />
-              <Line x1={50} y1={50 + from} x2={50} y2={50 + to} />
-              <Line x1={50 - from} y1={50} x2={50 - to} y2={50} />
-              <Line x1={50 + from} y1={50} x2={50 + to} y2={50} />
-            </G>
-          ))}
-        </G>
-      </Svg>
-    );
-  }
-
-  if (gridStyle === 'line') {
-    return (
-      <Svg
-        viewBox="0 0 100 100"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          width: '100%',
-          height: '100%',
-        }}
-      >
-        <G stroke={C.guide} strokeWidth={0.75}>
-          <Line x1={50} y1={0} x2={50} y2={100} />
-          <Line x1={0} y1={50} x2={100} y2={50} />
-        </G>
-      </Svg>
-    );
-  }
+function PdfGuideLines({ guide }: { guide: PracticeSheetBlueprint['guide'] }) {
+  if (guide.lines.length === 0 && guide.dots.length === 0) return null;
 
   return (
     <Svg
@@ -219,49 +148,54 @@ function PdfGuideLines({ gridStyle }: { gridStyle: GridStyle }) {
         height: '100%',
       }}
     >
-      <G fill={C.guide}>
-        <Circle cx={50} cy={50} r={0.85} />
-        {DOT_OFFSETS.map((d) => (
-          <G key={`dot-${d}`}>
-            <Circle cx={50} cy={50 - d} r={0.85} />
-            <Circle cx={50} cy={50 + d} r={0.85} />
-            <Circle cx={50 - d} cy={50} r={0.85} />
-            <Circle cx={50 + d} cy={50} r={0.85} />
-          </G>
-        ))}
-      </G>
+      {guide.lines.length > 0 && (
+        <G stroke={C.guide} strokeWidth={guide.strokeWidth}>
+          {guide.lines.map((line, i) => (
+            <Line
+              key={`pdf-gl-${i}`}
+              x1={line.x1}
+              y1={line.y1}
+              x2={line.x2}
+              y2={line.y2}
+            />
+          ))}
+        </G>
+      )}
+      {guide.dots.length > 0 && (
+        <G fill={C.guide}>
+          {guide.dots.map((dot, i) => (
+            <Circle key={`pdf-gd-${i}`} cx={dot.cx} cy={dot.cy} r={dot.r} />
+          ))}
+        </G>
+      )}
     </Svg>
   );
 }
 
 interface PdfPracticeCellProps {
   sizePt: number;
-  character?: string;
+  character: string;
   strokeData?: KanjiStrokeData | null;
-  gridStyle: GridStyle;
-  isModel?: boolean;
-  isTrace?: boolean;
-  standalone?: boolean;
-  useKleeFallbackFont?: boolean;
+  guide: PracticeSheetBlueprint['guide'];
+  isModel: boolean;
+  isTrace: boolean;
+  useKleeFallbackFont: boolean;
 }
 
 function PdfPracticeCell({
   sizePt,
   character,
   strokeData,
-  gridStyle,
-  isModel = false,
-  isTrace = false,
-  standalone = false,
-  useKleeFallbackFont = false,
+  guide,
+  isModel,
+  isTrace,
+  useKleeFallbackFont,
 }: PdfPracticeCellProps) {
-  const showKanjiVG =
-    (isModel || isTrace) && Boolean(strokeData?.paths.length);
+  const showKanjiVG = (isModel || isTrace) && Boolean(strokeData?.paths.length);
   const showFallbackText =
     (isModel || isTrace) && !strokeData?.paths.length && Boolean(character);
-  const padPt = sizePt * 0.08;
-  const innerPt = sizePt * 0.84;
-  const fallbackFontSize = innerPt * (96 / 109);
+  const padPt = sizePt * S.grid.cellPadRatio;
+  const innerPt = sizePt * (1 - S.grid.cellPadRatio * 2);
 
   return (
     <View
@@ -272,13 +206,13 @@ function PdfPracticeCell({
         backgroundColor: C.paper,
         borderColor: C.border,
         borderStyle: 'solid',
-        borderTopWidth: standalone ? BORDER_PT : 0,
-        borderLeftWidth: standalone ? BORDER_PT : 0,
+        borderTopWidth: 0,
+        borderLeftWidth: 0,
         borderRightWidth: BORDER_PT,
         borderBottomWidth: BORDER_PT,
       }}
     >
-      <PdfGuideLines gridStyle={gridStyle} />
+      <PdfGuideLines guide={guide} />
 
       {showKanjiVG && strokeData && (
         <View
@@ -294,8 +228,8 @@ function PdfPracticeCell({
             <G
               fill="none"
               stroke={C.ink}
-              strokeOpacity={isModel ? 1 : 0.2}
-              strokeWidth={5.2}
+              strokeOpacity={isModel ? 1 : S.grid.traceOpacity}
+              strokeWidth={S.grid.kanjiStrokeWidth}
               strokeLinecap="round"
               strokeLinejoin="round"
             >
@@ -307,7 +241,7 @@ function PdfPracticeCell({
         </View>
       )}
 
-      {showFallbackText && character && (
+      {showFallbackText && (
         <View
           style={{
             position: 'absolute',
@@ -321,8 +255,10 @@ function PdfPracticeCell({
         >
           <Text
             style={{
-              fontFamily: useKleeFallbackFont ? 'Klee One' : 'Zen Old Mincho',
-              fontSize: fallbackFontSize,
+              fontFamily: useKleeFallbackFont
+                ? S.fonts.fallbackKanji
+                : S.fonts.heading,
+              fontSize: innerPt * S.grid.fallbackFontScale,
               lineHeight: 1,
               color: isModel ? C.ink : C.trace,
             }}
@@ -348,8 +284,8 @@ export function PracticeSheetPdfDocument({
   strokesByChar,
   kleeFallbackLoaded,
 }: PracticeSheetPdfDocumentProps) {
-  const metrics = getSheetLayoutMetrics(options);
-  const pages = paginatePracticeSheet(entries, options);
+  const blueprint = buildPracticeSheetBlueprint(entries, options);
+  const { metrics } = blueprint;
   const pageSize =
     options.paperSize === 'a4'
       ? 'A4'
@@ -357,72 +293,74 @@ export function PracticeSheetPdfDocument({
         ? 'LEGAL'
         : 'LETTER';
 
-  const cellSizePt = pt(metrics.cellSize);
-  const headerBoxPt = pt(metrics.headerKanjiBoxSize);
-  const strokeBoxPt = pt(metrics.strokeBoxSize);
-  const strokeGapPt = pt(metrics.strokeBoxGap);
-  const tableWidthPt = cellSizePt * options.boxesPerRow;
+  const cellSizePt = mmToPt(metrics.cellSize);
+  const headerBoxPt = mmToPt(metrics.headerKanjiBoxSize);
+  const strokeBoxPt = mmToPt(metrics.strokeBoxSize);
+  const strokeGapPt = mmToPt(metrics.strokeBoxGap);
+  const tableWidthPt = cellSizePt * blueprint.boxesPerRow;
 
   return (
-    <Document
-      title={options.title.trim() || 'Kanji Practice Sheet'}
-      author="Kanji Grid"
-    >
-      {pages.map((page) => (
+    <Document title={blueprint.title} author="Kanji Grid">
+      {blueprint.pages.map((page) => (
         <Page
           key={`pdf-page-${page.pageIndex}`}
           size={pageSize}
           style={[
             styles.page,
             {
-              paddingTop: pt(metrics.marginTop),
-              paddingBottom: pt(metrics.marginBottom),
-              paddingHorizontal: pt(metrics.marginX),
+              paddingTop: mmToPt(metrics.marginTop),
+              paddingBottom: mmToPt(metrics.marginBottom),
+              paddingHorizontal: mmToPt(metrics.marginX),
             },
           ]}
         >
           <View style={styles.body}>
             {page.isFirstPage && (
               <View style={styles.header}>
-                <Text style={styles.headerTitle}>
-                  {options.title.trim() || 'Kanji Practice Sheet'}
-                </Text>
-                {options.showNameDate && (
+                <Text style={styles.headerTitle}>{blueprint.title}</Text>
+                {blueprint.showNameDate && (
                   <View style={styles.headerFields}>
                     <View style={styles.headerFieldGroup}>
                       <Text style={styles.headerFieldLabel}>Name:</Text>
-                      <View style={styles.headerLineName} />
+                      <View style={styles.headerLine} />
                     </View>
                     <View style={styles.headerFieldGroup}>
                       <Text style={styles.headerFieldLabel}>Date:</Text>
-                      <View style={styles.headerLineDate} />
+                      <View style={styles.headerLine} />
                     </View>
                   </View>
                 )}
               </View>
             )}
 
-            <View style={{ flexDirection: 'column', gap: pt(metrics.blockGap) }}>
-              {page.entries.map((entry) => {
+            <View
+              style={{ flexDirection: 'column', gap: mmToPt(metrics.blockGap) }}
+            >
+              {page.entries.map((item) => {
+                const { entry } = item;
                 const strokeData = strokesByChar[entry.character] ?? null;
+                const hasStrokes = Boolean(strokeData?.paths.length);
 
                 return (
                   <View
                     key={`pdf-entry-${entry.character}`}
                     wrap={false}
-                    style={{ flexDirection: 'column', gap: pt(2.2) }}
+                    style={{
+                      flexDirection: 'column',
+                      gap: mmToPt(S.entry.sectionGapMm),
+                    }}
                   >
                     <View style={styles.kanjiInfoRow}>
                       <View
                         style={{
                           width: headerBoxPt,
                           height: headerBoxPt,
-                          padding: headerBoxPt * 0.06,
+                          padding: headerBoxPt * S.entry.headerKanjiPadRatio,
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
                       >
-                        {(strokeData?.paths.length ?? 0) > 0 && strokeData ? (
+                        {hasStrokes && strokeData ? (
                           <Svg
                             viewBox="0 0 109 109"
                             style={{ width: '100%', height: '100%' }}
@@ -430,7 +368,7 @@ export function PracticeSheetPdfDocument({
                             <G
                               fill="none"
                               stroke={C.ink}
-                              strokeWidth={5.2}
+                              strokeWidth={S.grid.kanjiStrokeWidth}
                               strokeLinecap="round"
                               strokeLinejoin="round"
                             >
@@ -443,9 +381,12 @@ export function PracticeSheetPdfDocument({
                           <Text
                             style={{
                               fontFamily: kleeFallbackLoaded
-                                ? 'Klee One'
-                                : 'Zen Old Mincho',
-                              fontSize: headerBoxPt * 0.88 * (96 / 109),
+                                ? S.fonts.fallbackKanji
+                                : S.fonts.heading,
+                              fontSize:
+                                headerBoxPt *
+                                (1 - S.entry.headerKanjiPadRatio * 2) *
+                                S.grid.fallbackFontScale,
                               lineHeight: 1,
                               color: C.ink,
                             }}
@@ -455,80 +396,56 @@ export function PracticeSheetPdfDocument({
                         )}
                       </View>
 
-                      <View style={[styles.kanjiMetaColumn, { gap: pt(0.75) }]}>
-                        <View
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'baseline',
-                            justifyContent: 'space-between',
-                            gap: pt(3),
-                          }}
-                        >
-                          <Text style={[styles.meaningText, { flexShrink: 1 }]}>
-                            {entry.meanings.slice(0, 4).join(', ')}
+                      <View style={styles.kanjiMetaColumn}>
+                        <View style={styles.meaningRow}>
+                          <Text style={styles.meaningText}>
+                            {item.meaningsText}
                           </Text>
                           <Text
                             style={[
-                              styles.readingLine,
+                              styles.readingText,
                               { flexShrink: 0, textAlign: 'right' },
                             ]}
                           >
-                            {entry.jlptLevel
-                              ? `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'} · JLPT ${entry.jlptLevel}`
-                              : `${entry.strokeCount} ${entry.strokeCount === 1 ? 'stroke' : 'strokes'}`}
+                            {item.metaText}
                           </Text>
                         </View>
-                        {options.showReadings && entry.onyomi.length > 0 && (
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'baseline',
-                              gap: pt(2.4),
-                            }}
-                          >
-                            <Text style={[styles.readingLine, { flexShrink: 0 }]}>
+
+                        {item.onyomiText && (
+                          <View style={styles.detailRow}>
+                            <Text style={[styles.readingText, { flexShrink: 0 }]}>
                               音
                             </Text>
-                            <Text style={[styles.readingLine, { flexShrink: 1 }]}>
-                              {entry.onyomi.slice(0, 4).join('、')}
+                            <Text style={[styles.readingText, { flexShrink: 1 }]}>
+                              {item.onyomiText}
                             </Text>
                           </View>
                         )}
-                        {options.showReadings && entry.kunyomi.length > 0 && (
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'baseline',
-                              gap: pt(2.4),
-                            }}
-                          >
-                            <Text style={[styles.readingLine, { flexShrink: 0 }]}>
+
+                        {item.kunyomiText && (
+                          <View style={styles.detailRow}>
+                            <Text style={[styles.readingText, { flexShrink: 0 }]}>
                               訓
                             </Text>
-                            <Text style={[styles.readingLine, { flexShrink: 1 }]}>
-                              {entry.kunyomi.slice(0, 4).join('、')}
+                            <Text style={[styles.readingText, { flexShrink: 1 }]}>
+                              {item.kunyomiText}
                             </Text>
                           </View>
                         )}
-                        {options.showExampleWord && entry.words[0] && (
-                          <View
-                            style={{
-                              flexDirection: 'row',
-                              alignItems: 'baseline',
-                              gap: pt(2.4),
-                            }}
-                          >
-                            <Text style={[styles.exampleLine, { flexShrink: 0 }]}>
+
+                        {item.exampleWordText && (
+                          <View style={styles.detailRow}>
+                            <Text style={[styles.readingText, { flexShrink: 0 }]}>
                               例
                             </Text>
-                            <Text style={[styles.exampleLine, { flexShrink: 0 }]}>
-                              {`${entry.words[0].word} (${entry.words[0].reading})`}
+                            <Text style={[styles.readingText, { flexShrink: 0 }]}>
+                              {item.exampleWordText}
                             </Text>
-                            {entry.words[0].meanings[0] && (
+                            {item.exampleMeaningText && (
                               <Text
-                                style={[styles.exampleLine, { flexShrink: 1 }]}
+                                style={[styles.readingText, { flexShrink: 1 }]}
                               >
-                                {entry.words[0].meanings[0]}
+                                {item.exampleMeaningText}
                               </Text>
                             )}
                           </View>
@@ -536,57 +453,48 @@ export function PracticeSheetPdfDocument({
                       </View>
                     </View>
 
-                    {options.showStrokeOrder &&
-                      (strokeData?.paths.length ?? 0) > 0 &&
-                      strokeData && (
-                        <View
-                          style={[
-                            styles.strokeStrip,
-                            {
-                              gap: strokeGapPt,
-                            },
-                          ]}
-                        >
-                          {strokeData.paths.map((stroke, stepIdx) => (
-                            <View
-                              key={`pdf-step-${entry.character}-${stroke.id}`}
-                              style={{
-                                width: strokeBoxPt,
-                                height: strokeBoxPt,
-                                padding: strokeBoxPt * 0.08,
-                                backgroundColor: C.paper,
-                                borderWidth: 0.55,
-                                borderColor: C.lightBorder,
-                                borderStyle: 'solid',
-                              }}
+                    {blueprint.showStrokeOrder && hasStrokes && strokeData && (
+                      <View style={[styles.strokeStrip, { gap: strokeGapPt }]}>
+                        {strokeData.paths.map((stroke, stepIdx) => (
+                          <View
+                            key={`pdf-step-${entry.character}-${stroke.id}`}
+                            style={{
+                              width: strokeBoxPt,
+                              height: strokeBoxPt,
+                              padding: strokeBoxPt * S.strokeStrip.padRatio,
+                              backgroundColor: C.paper,
+                              borderWidth: mmToPt(S.strokeStrip.borderWidthMm),
+                              borderColor: C.lightBorder,
+                              borderStyle: 'solid',
+                            }}
+                          >
+                            <Svg
+                              viewBox="0 0 109 109"
+                              style={{ width: '100%', height: '100%' }}
                             >
-                              <Svg
-                                viewBox="0 0 109 109"
-                                style={{ width: '100%', height: '100%' }}
+                              <G
+                                fill="none"
+                                strokeWidth={S.strokeStrip.svgStrokeWidth}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
                               >
-                                <G
-                                  fill="none"
-                                  strokeWidth={5.8}
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  {strokeData.paths
-                                    .slice(0, stepIdx + 1)
-                                    .map((p, idx) => (
-                                      <Path
-                                        key={`pdf-sp-${p.id}`}
-                                        d={p.d}
-                                        stroke={
-                                          idx === stepIdx ? C.vermilion : C.ink
-                                        }
-                                      />
-                                    ))}
-                                </G>
-                              </Svg>
-                            </View>
-                          ))}
-                        </View>
-                      )}
+                                {strokeData.paths
+                                  .slice(0, stepIdx + 1)
+                                  .map((p, idx) => (
+                                    <Path
+                                      key={`pdf-sp-${p.id}`}
+                                      d={p.d}
+                                      stroke={
+                                        idx === stepIdx ? C.vermilion : C.ink
+                                      }
+                                    />
+                                  ))}
+                              </G>
+                            </Svg>
+                          </View>
+                        ))}
+                      </View>
+                    )}
 
                     <View
                       style={{
@@ -597,34 +505,25 @@ export function PracticeSheetPdfDocument({
                         borderStyle: 'solid',
                       }}
                     >
-                      {Array.from({ length: options.rowsPerKanji }).map(
-                        (_, rIdx) => (
-                          <View
-                            key={`pdf-row-${entry.character}-${rIdx}`}
-                            style={styles.tableRow}
-                          >
-                            {Array.from({ length: options.boxesPerRow }).map(
-                              (__, cIdx) => (
-                                <PdfPracticeCell
-                                  key={`pdf-cell-${entry.character}-${rIdx}-${cIdx}`}
-                                  sizePt={cellSizePt}
-                                  character={entry.character}
-                                  strokeData={strokeData}
-                                  gridStyle={options.gridStyle}
-                                  isModel={rIdx === 0 && cIdx === 0}
-                                  isTrace={
-                                    rIdx === 0 &&
-                                    cIdx > 0 &&
-                                    (options.traceGuide === 'row' ||
-                                      (options.traceGuide === '3' && cIdx <= 3))
-                                  }
-                                  useKleeFallbackFont={kleeFallbackLoaded}
-                                />
-                              )
-                            )}
-                          </View>
-                        )
-                      )}
+                      {item.rows.map((row, rIdx) => (
+                        <View
+                          key={`pdf-row-${entry.character}-${rIdx}`}
+                          style={styles.tableRow}
+                        >
+                          {row.map((cell) => (
+                            <PdfPracticeCell
+                              key={`pdf-${cell.key}`}
+                              sizePt={cellSizePt}
+                              character={entry.character}
+                              strokeData={strokeData}
+                              guide={blueprint.guide}
+                              isModel={cell.isModel}
+                              isTrace={cell.isTrace}
+                              useKleeFallbackFont={kleeFallbackLoaded}
+                            />
+                          ))}
+                        </View>
+                      ))}
                     </View>
                   </View>
                 );
@@ -633,10 +532,8 @@ export function PracticeSheetPdfDocument({
           </View>
 
           <View style={styles.footer} fixed>
-            <Text style={styles.footerText}>Kanji Grid Practice Sheet</Text>
-            <Text style={styles.footerText}>
-              {`Page ${page.pageIndex + 1} of ${pages.length}`}
-            </Text>
+            <Text style={styles.footerText}>{blueprint.footerBrand}</Text>
+            <Text style={styles.footerText}>{page.pageNumberLabel}</Text>
           </View>
         </Page>
       ))}

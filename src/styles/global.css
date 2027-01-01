@@ -122,19 +122,27 @@
     width: 100% !important;
   }
 
+  .practice-sheet-scale-frame {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .practice-sheet-scale-frame:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
   .practice-sheet-page {
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 !important;
+    transform: none !important;
     width: 100% !important;
-    max-width: none !important;
-    break-after: page;
-    page-break-after: always;
-  }
-
-  .practice-sheet-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
+    height: auto !important;
   }
 }
