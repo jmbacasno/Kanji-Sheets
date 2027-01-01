@@ -1,4 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import {
@@ -414,6 +415,12 @@ interface PrintablePracticeSheetProps {
     entry?: KanjiEntry
   ) => void;
   printRootId?: string;
+  /** Optional center page index for lazy screen rendering; far-off pages render as lightweight frames. */
+  renderCenterIndex?: number;
+  /** Number of neighbor pages on each side of renderCenterIndex to mount fully. Defaults to 2. */
+  renderRadius?: number;
+  /** Forces every page to render immediately (used right before window.print()). */
+  forceRenderAll?: boolean;
 }
 
 export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
@@ -426,10 +433,29 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
   onFitScaleChange,
   onSheetContextMenu,
   printRootId = 'practice-sheet-print-root',
+  renderCenterIndex,
+  renderRadius = 2,
+  forceRenderAll = false,
 }: PrintablePracticeSheetProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [fitScale, setFitScale] = useState(0.88);
+  const [isBrowserPrinting, setIsBrowserPrinting] = useState(false);
   const onFitScaleChangeRef = useRef(onFitScaleChange);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      flushSync(() => setIsBrowserPrinting(true));
+    };
+    const handleAfterPrint = () => {
+      setIsBrowserPrinting(false);
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, []);
 
   useEffect(() => {
     onFitScaleChangeRef.current = onFitScaleChange;
@@ -485,6 +511,11 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
       {blueprint.pages.map((page) => {
         const isActive = page.pageIndex === safeActiveIndex;
         const shouldShow = showAllPages || isActive;
+        const renderAll = forceRenderAll || isBrowserPrinting;
+        const isNearViewport =
+          renderAll ||
+          renderCenterIndex === undefined ||
+          Math.abs(page.pageIndex - renderCenterIndex) <= renderRadius;
 
         return (
           <div
@@ -499,6 +530,36 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
               height: pageHeightPx * effectiveScale,
             }}
           >
+            {!isNearViewport ? (
+              <article
+                className="practice-sheet-page bg-white text-[#1F1D1B] overflow-hidden flex flex-col justify-end select-none box-border"
+                style={{
+                  width: pageWidthPx,
+                  height: pageHeightPx,
+                  transform: `scale(${effectiveScale})`,
+                  transformOrigin: 'top left',
+                  paddingTop: mmToPx(metrics.marginTop),
+                  paddingBottom: mmToPx(metrics.marginBottom),
+                  paddingLeft: mmToPx(metrics.marginX),
+                  paddingRight: mmToPx(metrics.marginX),
+                  fontFamily: `'${S.fonts.body}', system-ui, sans-serif`,
+                }}
+              >
+                <footer
+                  className="flex items-center justify-between shrink-0"
+                  style={{
+                    borderTop: `${mmToPx(S.footer.borderTopMm)}px solid ${C.lightBorder}`,
+                    paddingTop: mmToPx(S.footer.paddingTopMm),
+                    fontSize: mmToPx(S.footer.fontSizeMm),
+                    lineHeight: S.footer.lineHeight,
+                    color: C.subtle,
+                  }}
+                >
+                  <span>{blueprint.footerBrand}</span>
+                  <span className="tabular-nums">{page.pageNumberLabel}</span>
+                </footer>
+              </article>
+            ) : (
             <article
               onContextMenu={(e) => {
                 if (!onSheetContextMenu) return;
@@ -647,6 +708,7 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
                 <span className="tabular-nums">{page.pageNumberLabel}</span>
               </footer>
             </article>
+            )}
           </div>
         );
       })}

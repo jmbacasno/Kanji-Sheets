@@ -1,8 +1,5 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
   Plus,
   Search,
   Trash2,
@@ -43,7 +40,7 @@ const KanjiTile = memo(function KanjiTile({
       aria-pressed={isSelected}
       title={`${entry.character} · ${entry.meanings.slice(0, 3).join(', ')} · ${entry.strokeCount} strokes`}
       className={cn(
-        'relative flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[64px] [content-visibility:auto] [contain-intrinsic-size:auto_64px]',
+        'flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[64px] [content-visibility:auto] [contain-intrinsic-size:auto_64px]',
         isSelected
           ? 'border-[#A92F25] bg-[#A92F25] text-white'
           : isAtLimit
@@ -51,14 +48,6 @@ const KanjiTile = memo(function KanjiTile({
             : 'border-border bg-panel text-foreground hover:border-foreground/40 hover:bg-muted/50'
       )}
     >
-      {isSelected && (
-        <span
-          aria-hidden="true"
-          className="absolute top-1 right-1 text-white"
-        >
-          <Check className="w-3 h-3" strokeWidth={3} />
-        </span>
-      )}
       <span className="font-kanji text-2xl font-normal leading-none">
         {entry.character}
       </span>
@@ -74,13 +63,72 @@ const KanjiTile = memo(function KanjiTile({
   );
 });
 
+interface OrderChipProps {
+  character: string;
+  meaning: string;
+  index: number;
+  isDragOver: boolean;
+  onDragStart: (index: number) => void;
+  onDragOver: (index: number) => void;
+  onDragLeave: (index: number) => void;
+  onDrop: (index: number) => void;
+  onDragEnd: () => void;
+  onRemove: (character: string) => void;
+}
+
+const OrderChip = memo(function OrderChip({
+  character,
+  meaning,
+  index,
+  isDragOver,
+  onDragStart,
+  onDragOver,
+  onDragLeave,
+  onDrop,
+  onDragEnd,
+  onRemove,
+}: OrderChipProps) {
+  return (
+    <div
+      draggable
+      onDragStart={() => onDragStart(index)}
+      onDragOver={(e) => {
+        e.preventDefault();
+        onDragOver(index);
+      }}
+      onDragLeave={() => onDragLeave(index)}
+      onDrop={(e) => {
+        e.preventDefault();
+        onDrop(index);
+      }}
+      onDragEnd={onDragEnd}
+      title={`${character} — ${meaning} (drag to reorder)`}
+      className={cn(
+        'inline-flex items-center gap-0.5 h-8 pl-2 pr-1 rounded-md border bg-muted/60 overflow-hidden transition-colors cursor-grab active:cursor-grabbing',
+        isDragOver ? 'border-[#A92F25] bg-[#A92F25]/10' : 'border-border'
+      )}
+    >
+      <span className="font-kanji text-base font-medium text-foreground leading-none select-none">
+        {character}
+      </span>
+      <button
+        type="button"
+        onClick={() => onRemove(character)}
+        aria-label={`Remove ${character}`}
+        className="p-0.5 rounded text-muted-foreground hover:text-[#A92F25] dark:hover:text-[#E56A5E] transition-colors cursor-pointer"
+      >
+        <X className="w-3.5 h-3.5" aria-hidden="true" />
+      </button>
+    </div>
+  );
+});
+
 interface KanjiPickerPanelProps {
   kanjiList: KanjiEntry[];
   selectedChars: string[];
   onToggleChar: (character: string) => void;
   onAddChars: (characters: string[]) => void;
   onRemoveChar: (character: string) => void;
-  onMoveChar: (index: number, direction: -1 | 1) => void;
   onReorderChar: (fromIndex: number, toIndex: number) => void;
   onClearAll: () => void;
 }
@@ -91,14 +139,42 @@ export function KanjiPickerPanel({
   onToggleChar,
   onAddChars,
   onRemoveChar,
-  onMoveChar,
   onReorderChar,
   onClearAll,
 }: KanjiPickerPanelProps) {
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('N5');
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const dragIndexRef = useRef<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+
+  const handleChipDragStart = useCallback((idx: number) => {
+    dragIndexRef.current = idx;
+  }, []);
+
+  const handleChipDragOver = useCallback((idx: number) => {
+    setDragOverIndex((prev) => (prev === idx ? prev : idx));
+  }, []);
+
+  const handleChipDragLeave = useCallback((idx: number) => {
+    setDragOverIndex((prev) => (prev === idx ? null : prev));
+  }, []);
+
+  const handleChipDrop = useCallback(
+    (idx: number) => {
+      const from = dragIndexRef.current;
+      if (from !== null && from !== idx) {
+        onReorderChar(from, idx);
+      }
+      dragIndexRef.current = null;
+      setDragOverIndex(null);
+    },
+    [onReorderChar]
+  );
+
+  const handleChipDragEnd = useCallback(() => {
+    dragIndexRef.current = null;
+    setDragOverIndex(null);
+  }, []);
 
   const selectedSet = useMemo(() => new Set(selectedChars), [selectedChars]);
   const isAtLimit = selectedChars.length >= MAX_KANJI_PER_SHEET;
@@ -125,11 +201,14 @@ export function KanjiPickerPanel({
     return matches;
   }, [query, kanjiByChar]);
 
+  const deferredQuery = useDeferredValue(query);
+  const deferredLevelFilter = useDeferredValue(levelFilter);
+
   const filteredList = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
 
     return kanjiList.filter((entry) => {
-      if (levelFilter !== 'all' && entry.jlptLevel !== levelFilter) {
+      if (deferredLevelFilter !== 'all' && entry.jlptLevel !== deferredLevelFilter) {
         return false;
       }
       if (!q) return true;
@@ -139,7 +218,7 @@ export function KanjiPickerPanel({
       if (entry.kunyomi.some((r) => r.toLowerCase().includes(q))) return true;
       return false;
     });
-  }, [kanjiList, levelFilter, query]);
+  }, [kanjiList, deferredLevelFilter, deferredQuery]);
 
   const selectedEntries = useMemo(
     () =>
@@ -184,69 +263,21 @@ export function KanjiPickerPanel({
             Select kanji below or load a set from Presets.
           </div>
         ) : (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="max-h-36 overflow-y-auto pr-1 flex flex-wrap gap-1.5">
             {selectedEntries.map((entry, idx) => (
-              <div
+              <OrderChip
                 key={`sel-${entry.character}`}
-                draggable
-                onDragStart={() => setDragIndex(idx)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (dragOverIndex !== idx) setDragOverIndex(idx);
-                }}
-                onDragLeave={() => {
-                  if (dragOverIndex === idx) setDragOverIndex(null);
-                }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIndex !== null && dragIndex !== idx) {
-                    onReorderChar(dragIndex, idx);
-                  }
-                  setDragIndex(null);
-                  setDragOverIndex(null);
-                }}
-                onDragEnd={() => {
-                  setDragIndex(null);
-                  setDragOverIndex(null);
-                }}
-                title={`${entry.character} — ${entry.meanings[0] ?? ''} (drag to reorder)`}
-                className={cn(
-                  'inline-flex items-center rounded-md border bg-muted/60 overflow-hidden transition-colors cursor-grab active:cursor-grabbing',
-                  dragOverIndex === idx
-                    ? 'border-[#A92F25] bg-[#A92F25]/10'
-                    : 'border-border'
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => onMoveChar(idx, -1)}
-                  disabled={idx === 0}
-                  aria-label={`Move ${entry.character} earlier`}
-                  className="px-1 py-1.5 text-muted-foreground hover:text-foreground disabled:opacity-25 transition-colors cursor-pointer disabled:cursor-default"
-                >
-                  <ArrowLeft className="w-3 h-3" />
-                </button>
-                <span className="font-kanji text-base font-medium text-foreground px-0.5 leading-none select-none">
-                  {entry.character}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onMoveChar(idx, 1)}
-                  disabled={idx === selectedEntries.length - 1}
-                  aria-label={`Move ${entry.character} later`}
-                  className="px-1 py-1.5 text-muted-foreground hover:text-foreground disabled:opacity-25 transition-colors cursor-pointer disabled:cursor-default"
-                >
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRemoveChar(entry.character)}
-                  aria-label={`Remove ${entry.character}`}
-                  className="pr-1.5 pl-0.5 py-1.5 text-muted-foreground hover:text-[#A92F25] dark:hover:text-[#E56A5E] transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                character={entry.character}
+                meaning={entry.meanings[0] ?? ''}
+                index={idx}
+                isDragOver={dragOverIndex === idx}
+                onDragStart={handleChipDragStart}
+                onDragOver={handleChipDragOver}
+                onDragLeave={handleChipDragLeave}
+                onDrop={handleChipDrop}
+                onDragEnd={handleChipDragEnd}
+                onRemove={onRemoveChar}
+              />
             ))}
           </div>
         )}

@@ -1,6 +1,7 @@
 import {
   memo,
   useCallback,
+  useDeferredValue,
   useEffect,
   useRef,
   useState,
@@ -35,6 +36,7 @@ interface PreviewDeskProps {
   strokesByChar: Record<string, KanjiStrokeData>;
   pageCount: number;
   resetPageTick: number;
+  forceRenderAll?: boolean;
   onSheetContextMenu: (
     e: MouseEvent<HTMLElement>,
     pageIndex: number,
@@ -50,6 +52,7 @@ export const PreviewDesk = memo(function PreviewDesk({
   strokesByChar,
   pageCount,
   resetPageTick,
+  forceRenderAll = false,
   onSheetContextMenu,
   onPrint,
   onLoadStarter,
@@ -67,6 +70,19 @@ export const PreviewDesk = memo(function PreviewDesk({
 
   useEffect(() => {
     setCurrentPage(0);
+    const ref = transformRef.current;
+    const wrapper = ref?.instance.wrapperComponent;
+    const content = ref?.instance.contentComponent;
+    if (!ref || !wrapper || !content) return;
+    window.requestAnimationFrame(() => {
+      const { scale, positionX } = ref.instance.state;
+      const scaledH = content.offsetHeight * scale;
+      const nextY =
+        wrapper.clientHeight > scaledH
+          ? (wrapper.clientHeight - scaledH) / 2
+          : 0;
+      ref.setTransform(positionX, nextY, scale, 0);
+    });
   }, [resetPageTick]);
 
   useEffect(() => {
@@ -79,6 +95,7 @@ export const PreviewDesk = memo(function PreviewDesk({
 
   const safePageIndex =
     pageCount === 0 ? 0 : Math.min(currentPage, pageCount - 1);
+  const deferredRenderPageIndex = useDeferredValue(safePageIndex);
 
   const computeFitScale = useCallback((ref: ReactZoomPanPinchRef) => {
     const wrapper = ref.instance.wrapperComponent;
@@ -322,6 +339,9 @@ export const PreviewDesk = memo(function PreviewDesk({
               strokesByChar={strokesByChar}
               showAllPages
               zoomScale={1}
+              renderCenterIndex={deferredRenderPageIndex}
+              renderRadius={2}
+              forceRenderAll={forceRenderAll}
               onSheetContextMenu={onSheetContextMenu}
             />
           </div>

@@ -1,10 +1,12 @@
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useMemo,
   useState,
   type MouseEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { Menu } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import {
@@ -70,6 +72,7 @@ export function App() {
   });
 
   const [resetPageTick, setResetPageTick] = useState(0);
+  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
@@ -96,9 +99,12 @@ export function App() {
     }
   }, [theme]);
 
-  // Persist current selection and title in localStorage
+  // Debounce persisting current selection and title in localStorage
   useEffect(() => {
-    saveLastSession({ selectedChars, title: options.title });
+    const timer = window.setTimeout(() => {
+      saveLastSession({ selectedChars, title: options.title });
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [selectedChars, options.title]);
 
   // Load Joyo kanji dataset and KanjiVG stroke dataset
@@ -148,9 +154,12 @@ export function App() {
     [selectedChars, kanjiByChar]
   );
 
+  const deferredOptions = useDeferredValue(options);
+  const deferredEntries = useDeferredValue(selectedEntries);
+
   const pages = useMemo(
-    () => paginatePracticeSheet(selectedEntries, options),
-    [selectedEntries, options]
+    () => paginatePracticeSheet(deferredEntries, deferredOptions),
+    [deferredEntries, deferredOptions]
   );
 
   const handleToggleChar = useCallback(
@@ -333,9 +342,11 @@ export function App() {
       }
       const restore = () => {
         document.title = previousTitle;
+        setIsPreparingPrint(false);
         window.removeEventListener('afterprint', restore);
       };
       window.addEventListener('afterprint', restore);
+      flushSync(() => setIsPreparingPrint(true));
       window.print();
       window.setTimeout(restore, 1000);
     },
@@ -419,7 +430,6 @@ export function App() {
             onAddChars={handleAddChars}
             onReplaceChars={handleReplaceChars}
             onRemoveChar={handleRemoveChar}
-            onMoveChar={handleMoveChar}
             onReorderChar={handleReorderChar}
             onClearAll={handleClearAll}
             onOptionChange={handleOptionChange}
@@ -452,7 +462,6 @@ export function App() {
                 onAddChars={handleAddChars}
                 onReplaceChars={handleReplaceChars}
                 onRemoveChar={handleRemoveChar}
-                onMoveChar={handleMoveChar}
                 onReorderChar={handleReorderChar}
                 onClearAll={handleClearAll}
                 onOptionChange={handleOptionChange}
@@ -468,11 +477,12 @@ export function App() {
 
         {/* Right Side: Interactive Sheet Preview Desk */}
         <PreviewDesk
-          entries={selectedEntries}
-          options={options}
+          entries={deferredEntries}
+          options={deferredOptions}
           strokesByChar={strokesByChar}
           pageCount={pages.length}
           resetPageTick={resetPageTick}
+          forceRenderAll={isPreparingPrint}
           onSheetContextMenu={handleSheetContextMenu}
           onPrint={handlePrintDefault}
           onLoadStarter={handleLoadStarter}

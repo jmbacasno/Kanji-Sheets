@@ -22,7 +22,6 @@ interface SidePanelProps {
   onAddChars: (characters: string[]) => void;
   onReplaceChars: (characters: string[]) => void;
   onRemoveChar: (character: string) => void;
-  onMoveChar: (index: number, direction: -1 | 1) => void;
   onReorderChar: (fromIndex: number, toIndex: number) => void;
   onClearAll: () => void;
   onOptionChange: <K extends keyof PracticeSheetOptions>(
@@ -49,7 +48,6 @@ export function SidePanel({
   onAddChars,
   onReplaceChars,
   onRemoveChar,
-  onMoveChar,
   onReorderChar,
   onClearAll,
   onOptionChange,
@@ -142,7 +140,6 @@ export function SidePanel({
                 onToggleChar={onToggleChar}
                 onAddChars={onAddChars}
                 onRemoveChar={onRemoveChar}
-                onMoveChar={onMoveChar}
                 onReorderChar={onReorderChar}
                 onClearAll={onClearAll}
               />
