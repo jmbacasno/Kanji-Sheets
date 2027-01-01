@@ -9,6 +9,7 @@ import { Menu } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import {
   DEFAULT_PRACTICE_SHEET_OPTIONS,
+  MAX_KANJI_PER_SHEET,
   PAPER_DIMENSIONS,
   type PracticeSheetOptions,
   type SavedSheetPreset,
@@ -42,7 +43,7 @@ export function App() {
   const [selectedChars, setSelectedChars] = useState<string[]>(() => {
     const saved = loadLastSession();
     return saved?.selectedChars && saved.selectedChars.length > 0
-      ? saved.selectedChars
+      ? saved.selectedChars.slice(0, MAX_KANJI_PER_SHEET)
       : STARTER_KANJI;
   });
 
@@ -68,7 +69,7 @@ export function App() {
     }
   });
 
-  const [currentPage, setCurrentPage] = useState(0);
+  const [resetPageTick, setResetPageTick] = useState(0);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
@@ -152,22 +153,44 @@ export function App() {
     [selectedEntries, options]
   );
 
-  const handleToggleChar = useCallback((character: string) => {
-    setSelectedChars((prev) =>
-      prev.includes(character)
-        ? prev.filter((c) => c !== character)
-        : [...prev, character]
-    );
-  }, []);
+  const handleToggleChar = useCallback(
+    (character: string) => {
+      let hitLimit = false;
+      setSelectedChars((prev) => {
+        if (prev.includes(character)) {
+          return prev.filter((c) => c !== character);
+        }
+        if (prev.length >= MAX_KANJI_PER_SHEET) {
+          hitLimit = true;
+          return prev;
+        }
+        return [...prev, character];
+      });
+      if (hitLimit) {
+        showToast(`Maximum ${MAX_KANJI_PER_SHEET} kanji per sheet.`);
+      }
+    },
+    [showToast]
+  );
 
   const handleAddChars = useCallback(
     (characters: string[]) => {
       let addedCount = 0;
+      let hitLimit = false;
       setSelectedChars((prev) => {
+        const remaining = MAX_KANJI_PER_SHEET - prev.length;
+        if (remaining <= 0) {
+          hitLimit = true;
+          return prev;
+        }
         const seen = new Set(prev);
         const added: string[] = [];
         for (const ch of characters) {
           if (!seen.has(ch)) {
+            if (added.length >= remaining) {
+              hitLimit = true;
+              break;
+            }
             seen.add(ch);
             added.push(ch);
           }
@@ -175,8 +198,14 @@ export function App() {
         addedCount = added.length;
         return added.length > 0 ? [...prev, ...added] : prev;
       });
-      if (addedCount > 0) {
+      if (addedCount > 0 && hitLimit) {
+        showToast(
+          `Added ${addedCount} kanji (limit of ${MAX_KANJI_PER_SHEET} reached).`
+        );
+      } else if (addedCount > 0) {
         showToast(`Added ${addedCount} kanji to sheet.`);
+      } else if (hitLimit) {
+        showToast(`Maximum ${MAX_KANJI_PER_SHEET} kanji per sheet.`);
       }
     },
     [showToast]
@@ -184,9 +213,14 @@ export function App() {
 
   const handleReplaceChars = useCallback(
     (characters: string[]) => {
-      setSelectedChars(characters);
-      setCurrentPage(0);
-      showToast(`Loaded ${characters.length} kanji.`);
+      const capped = characters.slice(0, MAX_KANJI_PER_SHEET);
+      setSelectedChars(capped);
+      setResetPageTick((t) => t + 1);
+      if (characters.length > MAX_KANJI_PER_SHEET) {
+        showToast(`Loaded first ${MAX_KANJI_PER_SHEET} kanji (sheet limit).`);
+      } else {
+        showToast(`Loaded ${capped.length} kanji.`);
+      }
     },
     [showToast]
   );
@@ -227,7 +261,7 @@ export function App() {
 
   const handleClearAll = useCallback(() => {
     setSelectedChars([]);
-    setCurrentPage(0);
+    setResetPageTick((t) => t + 1);
   }, []);
 
   const handleOptionChange = useCallback(
@@ -266,10 +300,17 @@ export function App() {
 
   const handleLoadSheet = useCallback(
     (preset: SavedSheetPreset) => {
-      setSelectedChars(preset.kanji);
+      const capped = preset.kanji.slice(0, MAX_KANJI_PER_SHEET);
+      setSelectedChars(capped);
       setOptions({ ...DEFAULT_PRACTICE_SHEET_OPTIONS, ...preset.options });
-      setCurrentPage(0);
-      showToast(`Loaded "${preset.name}".`);
+      setResetPageTick((t) => t + 1);
+      if (preset.kanji.length > MAX_KANJI_PER_SHEET) {
+        showToast(
+          `Loaded "${preset.name}" (first ${MAX_KANJI_PER_SHEET} kanji).`
+        );
+      } else {
+        showToast(`Loaded "${preset.name}".`);
+      }
     },
     [showToast]
   );
@@ -300,6 +341,14 @@ export function App() {
     },
     [selectedEntries.length, focusEntry, options.title]
   );
+
+  const handlePrintDefault = useCallback(() => {
+    handlePrint();
+  }, [handlePrint]);
+
+  const handleLoadStarter = useCallback(() => {
+    handleReplaceChars(STARTER_KANJI);
+  }, [handleReplaceChars]);
 
   const handleOpenFocusSheet = useCallback((entry: KanjiEntry) => {
     setFocusEntry(entry);
@@ -423,11 +472,10 @@ export function App() {
           options={options}
           strokesByChar={strokesByChar}
           pageCount={pages.length}
-          currentPage={currentPage}
-          onPageChange={setCurrentPage}
+          resetPageTick={resetPageTick}
           onSheetContextMenu={handleSheetContextMenu}
-          onPrint={() => handlePrint()}
-          onLoadStarter={() => handleReplaceChars(STARTER_KANJI)}
+          onPrint={handlePrintDefault}
+          onLoadStarter={handleLoadStarter}
         />
       </div>
 

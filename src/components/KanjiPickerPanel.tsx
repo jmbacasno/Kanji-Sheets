@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,11 +9,10 @@ import {
   X,
 } from 'lucide-react';
 import type { JlptLevel, KanjiEntry } from '@/types/kanji';
-import { QUICK_KANJI_SETS } from '@/data/presets';
+import { MAX_KANJI_PER_SHEET } from '@/types/sheet';
 import { cn } from '@/utils/cn';
 
 type LevelFilter = 'all' | JlptLevel;
-type GradeFilter = 'all' | '1' | '2' | '3' | '4' | '5' | '6' | '8' | '9';
 
 const LEVEL_OPTIONS: { value: LevelFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -24,27 +23,62 @@ const LEVEL_OPTIONS: { value: LevelFilter; label: string }[] = [
   { value: 'N1', label: 'N1' },
 ];
 
-const GRADE_OPTIONS: { value: GradeFilter; label: string }[] = [
-  { value: 'all', label: 'All grades' },
-  { value: '1', label: 'Grade 1' },
-  { value: '2', label: 'Grade 2' },
-  { value: '3', label: 'Grade 3' },
-  { value: '4', label: 'Grade 4' },
-  { value: '5', label: 'Grade 5' },
-  { value: '6', label: 'Grade 6' },
-  { value: '8', label: 'Secondary' },
-  { value: '9', label: 'Jinmeiyō' },
-];
+interface KanjiTileProps {
+  entry: KanjiEntry;
+  isSelected: boolean;
+  isAtLimit: boolean;
+  onToggle: (character: string) => void;
+}
 
-const INITIAL_VISIBLE_COUNT = 80;
-const LOAD_MORE_STEP = 80;
+const KanjiTile = memo(function KanjiTile({
+  entry,
+  isSelected,
+  isAtLimit,
+  onToggle,
+}: KanjiTileProps) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(entry.character)}
+      aria-pressed={isSelected}
+      title={`${entry.character} · ${entry.meanings.slice(0, 3).join(', ')} · ${entry.strokeCount} strokes`}
+      className={cn(
+        'relative flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[64px] [content-visibility:auto] [contain-intrinsic-size:auto_64px]',
+        isSelected
+          ? 'border-[#A92F25] bg-[#A92F25] text-white'
+          : isAtLimit
+            ? 'border-border bg-panel text-foreground opacity-45'
+            : 'border-border bg-panel text-foreground hover:border-foreground/40 hover:bg-muted/50'
+      )}
+    >
+      {isSelected && (
+        <span
+          aria-hidden="true"
+          className="absolute top-1 right-1 text-white"
+        >
+          <Check className="w-3 h-3" strokeWidth={3} />
+        </span>
+      )}
+      <span className="font-kanji text-2xl font-normal leading-none">
+        {entry.character}
+      </span>
+      <span
+        className={cn(
+          'text-[10px] mt-1.5 truncate max-w-full leading-tight px-0.5',
+          isSelected ? 'text-white/90' : 'text-muted-foreground'
+        )}
+      >
+        {entry.meanings[0] ?? ''}
+      </span>
+    </button>
+  );
+});
 
 interface KanjiPickerPanelProps {
   kanjiList: KanjiEntry[];
   selectedChars: string[];
   onToggleChar: (character: string) => void;
   onAddChars: (characters: string[]) => void;
-  onReplaceChars: (characters: string[]) => void;
   onRemoveChar: (character: string) => void;
   onMoveChar: (index: number, direction: -1 | 1) => void;
   onReorderChar: (fromIndex: number, toIndex: number) => void;
@@ -56,7 +90,6 @@ export function KanjiPickerPanel({
   selectedChars,
   onToggleChar,
   onAddChars,
-  onReplaceChars,
   onRemoveChar,
   onMoveChar,
   onReorderChar,
@@ -64,12 +97,11 @@ export function KanjiPickerPanel({
 }: KanjiPickerPanelProps) {
   const [query, setQuery] = useState('');
   const [levelFilter, setLevelFilter] = useState<LevelFilter>('N5');
-  const [gradeFilter, setGradeFilter] = useState<GradeFilter>('all');
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   const selectedSet = useMemo(() => new Set(selectedChars), [selectedChars]);
+  const isAtLimit = selectedChars.length >= MAX_KANJI_PER_SHEET;
 
   const kanjiByChar = useMemo(() => {
     const map = new Map<string, KanjiEntry>();
@@ -100,9 +132,6 @@ export function KanjiPickerPanel({
       if (levelFilter !== 'all' && entry.jlptLevel !== levelFilter) {
         return false;
       }
-      if (gradeFilter !== 'all' && String(entry.grade) !== gradeFilter) {
-        return false;
-      }
       if (!q) return true;
       if (q.includes(entry.character)) return true;
       if (entry.meanings.some((m) => m.toLowerCase().includes(q))) return true;
@@ -110,10 +139,7 @@ export function KanjiPickerPanel({
       if (entry.kunyomi.some((r) => r.toLowerCase().includes(q))) return true;
       return false;
     });
-  }, [kanjiList, levelFilter, gradeFilter, query]);
-
-  const visibleList = filteredList.slice(0, visibleCount);
-  const hasMore = filteredList.length > visibleCount;
+  }, [kanjiList, levelFilter, query]);
 
   const selectedEntries = useMemo(
     () =>
@@ -137,7 +163,9 @@ export function KanjiPickerPanel({
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">Sheet order</span>
             <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{selectedChars.length} kanji</span>
+            <span className="tabular-nums">
+              {selectedChars.length} / {MAX_KANJI_PER_SHEET} kanji
+            </span>
           </div>
           {selectedChars.length > 0 && (
             <button
@@ -153,7 +181,7 @@ export function KanjiPickerPanel({
 
         {selectedEntries.length === 0 ? (
           <div className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground text-center">
-            Select kanji below or choose a starter set to begin.
+            Select kanji below or load a set from Presets.
           </div>
         ) : (
           <div className="flex flex-wrap gap-1.5">
@@ -223,20 +251,6 @@ export function KanjiPickerPanel({
           </div>
         )}
 
-        {/* Quick presets */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-[11px] text-muted-foreground mr-1">Sets:</span>
-          {QUICK_KANJI_SETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => onReplaceChars(preset.chars)}
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground transition-colors px-1 py-0.5 cursor-pointer whitespace-nowrap shrink-0"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
       </section>
 
       {/* Search & Paste */}
@@ -249,10 +263,7 @@ export function KanjiPickerPanel({
           <input
             type="text"
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setVisibleCount(INITIAL_VISIBLE_COUNT);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && pastedKanjiMatches.length > 0) {
                 e.preventDefault();
@@ -266,10 +277,7 @@ export function KanjiPickerPanel({
           {query && (
             <button
               type="button"
-              onClick={() => {
-                setQuery('');
-                setVisibleCount(INITIAL_VISIBLE_COUNT);
-              }}
+              onClick={() => setQuery('')}
               aria-label="Clear search"
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
             >
@@ -306,10 +314,7 @@ export function KanjiPickerPanel({
                 type="button"
                 role="tab"
                 aria-selected={levelFilter === opt.value}
-                onClick={() => {
-                  setLevelFilter(opt.value);
-                  setVisibleCount(INITIAL_VISIBLE_COUNT);
-                }}
+                onClick={() => setLevelFilter(opt.value)}
                 className={cn(
                   'px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                   levelFilter === opt.value
@@ -322,38 +327,9 @@ export function KanjiPickerPanel({
             ))}
           </div>
 
-          <select
-            value={gradeFilter}
-            aria-label="Filter by school grade"
-            onChange={(e) => {
-              setGradeFilter(e.target.value as GradeFilter);
-              setVisibleCount(INITIAL_VISIBLE_COUNT);
-            }}
-            className="h-7 rounded-md border border-border bg-panel px-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring/30 cursor-pointer"
-          >
-            {GRADE_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-muted-foreground tabular-nums">
-          <span>
-            {filteredList.length} matching {filteredList.length === 1 ? 'kanji' : 'kanji'}
+          <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+            {filteredList.length} kanji found
           </span>
-          {filteredList.length > 0 && (
-            <button
-              type="button"
-              onClick={() =>
-                onAddChars(filteredList.slice(0, 20).map((k) => k.character))
-              }
-              className="hover:text-foreground transition-colors cursor-pointer"
-            >
-              Add top {Math.min(20, filteredList.length)}
-            </button>
-          )}
         </div>
       </div>
 
@@ -363,62 +339,16 @@ export function KanjiPickerPanel({
           No kanji matched your search and filters.
         </div>
       ) : (
-        <div className="space-y-3">
-          <div className="grid grid-cols-5 gap-1.5">
-            {visibleList.map((entry) => {
-              const isSelected = selectedSet.has(entry.character);
-              return (
-                <button
-                  key={entry.character}
-                  type="button"
-                  onClick={() => onToggleChar(entry.character)}
-                  aria-pressed={isSelected}
-                  title={`${entry.character} · ${entry.meanings.slice(0, 3).join(', ')} · ${entry.strokeCount} strokes`}
-                  className={cn(
-                    'relative flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[64px]',
-                    isSelected
-                      ? 'border-[#A92F25] bg-[#A92F25] text-white'
-                      : 'border-border bg-panel text-foreground hover:border-foreground/40 hover:bg-muted/50'
-                  )}
-                >
-                  {isSelected && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1 right-1 text-white"
-                    >
-                      <Check className="w-3 h-3" strokeWidth={3} />
-                    </span>
-                  )}
-                  <span className="font-kanji text-2xl font-normal leading-none">
-                    {entry.character}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-[10px] mt-1.5 truncate max-w-full leading-tight px-0.5',
-                      isSelected ? 'text-white/90' : 'text-muted-foreground'
-                    )}
-                  >
-                    {entry.meanings[0] ?? ''}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {hasMore && (
-            <div className="flex items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-              <span className="tabular-nums">
-                Showing {visibleList.length} of {filteredList.length}
-              </span>
-              <button
-                type="button"
-                onClick={() => setVisibleCount((c) => c + LOAD_MORE_STEP)}
-                className="px-3 py-1.5 rounded-md border border-border bg-panel hover:bg-muted text-xs font-medium text-foreground transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              >
-                Show more
-              </button>
-            </div>
-          )}
+        <div className="grid grid-cols-5 gap-1.5">
+          {filteredList.map((entry) => (
+            <KanjiTile
+              key={entry.character}
+              entry={entry}
+              isSelected={selectedSet.has(entry.character)}
+              isAtLimit={isAtLimit}
+              onToggle={onToggleChar}
+            />
+          ))}
         </div>
       )}
     </div>

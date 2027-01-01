@@ -91,9 +91,9 @@ export function SidePanel({
         >
           {(
             [
-              { id: 'kanji', label: 'Kanji', count: selectedChars.length },
+              { id: 'kanji', label: 'Kanji' },
               { id: 'settings', label: 'Settings' },
-              { id: 'saved', label: 'Saved', count: savedSheets.length },
+              { id: 'saved', label: 'Presets' },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id;
@@ -105,18 +105,13 @@ export function SidePanel({
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  'relative pb-2.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5',
+                  'relative pb-2.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center',
                   active
                     ? 'text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 )}
               >
                 <span>{tab.label}</span>
-                {'count' in tab && tab.count > 0 && (
-                  <span className="text-xs tabular-nums text-muted-foreground font-normal">
-                    {tab.count}
-                  </span>
-                )}
                 {active && (
                   <span
                     aria-hidden="true"
@@ -146,7 +141,6 @@ export function SidePanel({
                 selectedChars={selectedChars}
                 onToggleChar={onToggleChar}
                 onAddChars={onAddChars}
-                onReplaceChars={onReplaceChars}
                 onRemoveChar={onRemoveChar}
                 onMoveChar={onMoveChar}
                 onReorderChar={onReorderChar}
@@ -173,6 +167,7 @@ export function SidePanel({
             defaultTitle={options.title}
             onSaveCurrent={onSaveSheet}
             onLoadSheet={onLoadSheet}
+            onLoadPresetChars={onReplaceChars}
             onDeleteSheet={onDeleteSheet}
           />
         )}

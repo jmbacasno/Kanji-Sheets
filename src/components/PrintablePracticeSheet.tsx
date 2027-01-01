@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import {
@@ -11,7 +11,11 @@ import { cn } from '@/utils/cn';
 
 const C = S.colors;
 
-function GuideLinesSvg({ guide }: { guide: PracticeSheetBlueprint['guide'] }) {
+const GuideLinesSvg = memo(function GuideLinesSvg({
+  guide,
+}: {
+  guide: PracticeSheetBlueprint['guide'];
+}) {
   if (guide.lines.length === 0 && guide.dots.length === 0) return null;
 
   return (
@@ -42,7 +46,7 @@ function GuideLinesSvg({ guide }: { guide: PracticeSheetBlueprint['guide'] }) {
       )}
     </svg>
   );
-}
+});
 
 interface PracticeCellProps {
   sizePx: number;
@@ -54,7 +58,7 @@ interface PracticeCellProps {
   isTrace: boolean;
 }
 
-function PracticeCell({
+const PracticeCell = memo(function PracticeCell({
   sizePx,
   borderPx,
   character,
@@ -125,13 +129,280 @@ function PracticeCell({
       )}
     </div>
   );
+});
+
+interface SheetEntrySectionProps {
+  item: PracticeSheetBlueprint['pages'][number]['entries'][number];
+  pageIndex: number;
+  strokeData: KanjiStrokeData | null;
+  guide: PracticeSheetBlueprint['guide'];
+  showStrokeOrder: boolean;
+  headerBoxPx: number;
+  strokeBoxPx: number;
+  strokeGapPx: number;
+  cellSizePx: number;
+  borderPx: number;
+  tableWidthPx: number;
+  rowSignature: string;
+  onSheetContextMenu?: (
+    e: MouseEvent<HTMLElement>,
+    pageIndex: number,
+    entry?: KanjiEntry
+  ) => void;
 }
+
+const SheetEntrySection = memo(
+  function SheetEntrySection({
+    item,
+    pageIndex,
+    strokeData,
+    guide,
+    showStrokeOrder,
+    headerBoxPx,
+    strokeBoxPx,
+    strokeGapPx,
+    cellSizePx,
+    borderPx,
+    tableWidthPx,
+    onSheetContextMenu,
+  }: SheetEntrySectionProps) {
+    const { entry } = item;
+    const hasStrokes = Boolean(strokeData?.paths.length);
+
+    return (
+      <section
+        onContextMenu={(e) => {
+          if (!onSheetContextMenu) return;
+          e.preventDefault();
+          e.stopPropagation();
+          onSheetContextMenu(e, pageIndex, entry);
+        }}
+        className="break-inside-avoid flex flex-col rounded-sm hover:bg-[#FAF8F3]/70 print:hover:bg-transparent"
+        style={{ gap: mmToPx(S.entry.sectionGapMm) }}
+      >
+        {/* 1. Unboxed header kanji + formatted details */}
+        <div
+          className="flex items-center"
+          style={{ gap: mmToPx(S.entry.headerGapMm) }}
+        >
+          <div
+            className="shrink-0 flex items-center justify-center"
+            style={{
+              width: headerBoxPx,
+              height: headerBoxPx,
+              padding: headerBoxPx * S.entry.headerKanjiPadRatio,
+            }}
+          >
+            {hasStrokes && strokeData ? (
+              <svg
+                viewBox="0 0 109 109"
+                className="w-full h-full pointer-events-none"
+                aria-hidden="true"
+              >
+                <g
+                  fill="none"
+                  stroke={C.ink}
+                  strokeWidth={S.grid.kanjiStrokeWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  {strokeData.paths.map((s) => (
+                    <path key={`hdr-${s.id}`} d={s.d} />
+                  ))}
+                </g>
+              </svg>
+            ) : (
+              <span
+                className="font-kanji leading-none"
+                style={{
+                  fontSize:
+                    headerBoxPx *
+                    (1 - S.entry.headerKanjiPadRatio * 2) *
+                    S.grid.fallbackFontScale,
+                  color: C.ink,
+                }}
+              >
+                {entry.character}
+              </span>
+            )}
+          </div>
+
+          <div
+            className="min-w-0 flex-1 flex flex-col justify-center"
+            style={{ gap: mmToPx(S.entry.metaGapMm) }}
+          >
+            <div
+              className="flex items-end justify-between min-w-0"
+              style={{ gap: mmToPx(S.entry.meaningMetaGapMm) }}
+            >
+              <h3
+                className="font-bold min-w-0 flex-1"
+                style={{
+                  fontFamily: `'${S.fonts.heading}', serif`,
+                  fontSize: mmToPx(S.entry.meaningSizeMm),
+                  lineHeight: S.entry.meaningLineHeight,
+                  color: C.ink,
+                }}
+              >
+                {item.meaningsText}
+              </h3>
+              <span
+                className="tabular-nums whitespace-nowrap shrink-0 text-right"
+                style={{
+                  fontSize: mmToPx(S.entry.readingSizeMm),
+                  lineHeight: S.entry.readingLineHeight,
+                  color: C.muted,
+                }}
+              >
+                {item.metaText}
+              </span>
+            </div>
+
+            {item.onyomiText && (
+              <div
+                className="flex items-start min-w-0"
+                style={{
+                  gap: mmToPx(S.entry.labelDetailGapMm),
+                  fontSize: mmToPx(S.entry.readingSizeMm),
+                  lineHeight: S.entry.readingLineHeight,
+                  color: C.muted,
+                }}
+              >
+                <span className="shrink-0">音</span>
+                <span className="min-w-0">{item.onyomiText}</span>
+              </div>
+            )}
+
+            {item.kunyomiText && (
+              <div
+                className="flex items-start min-w-0"
+                style={{
+                  gap: mmToPx(S.entry.labelDetailGapMm),
+                  fontSize: mmToPx(S.entry.readingSizeMm),
+                  lineHeight: S.entry.readingLineHeight,
+                  color: C.muted,
+                }}
+              >
+                <span className="shrink-0">訓</span>
+                <span className="min-w-0">{item.kunyomiText}</span>
+              </div>
+            )}
+
+            {item.exampleWordText && (
+              <div
+                className="flex items-start min-w-0"
+                style={{
+                  gap: mmToPx(S.entry.labelDetailGapMm),
+                  fontSize: mmToPx(S.entry.readingSizeMm),
+                  lineHeight: S.entry.readingLineHeight,
+                  color: C.muted,
+                }}
+              >
+                <span className="shrink-0">例</span>
+                <span className="shrink-0">{item.exampleWordText}</span>
+                {item.exampleMeaningText && (
+                  <span className="min-w-0">{item.exampleMeaningText}</span>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Step-by-step KanjiVG Stroke Order Strip */}
+        {showStrokeOrder && hasStrokes && strokeData && (
+          <div className="flex flex-wrap" style={{ gap: strokeGapPx }}>
+            {strokeData.paths.map((stroke, stepIdx) => (
+              <div
+                key={`step-${entry.character}-${stroke.id}`}
+                className="bg-white box-border"
+                style={{
+                  width: strokeBoxPx,
+                  height: strokeBoxPx,
+                  padding: strokeBoxPx * S.strokeStrip.padRatio,
+                  border: `${mmToPx(S.strokeStrip.borderWidthMm)}px solid ${C.lightBorder}`,
+                }}
+              >
+                <svg
+                  viewBox="0 0 109 109"
+                  className="w-full h-full"
+                  aria-hidden="true"
+                >
+                  <g
+                    fill="none"
+                    strokeWidth={S.strokeStrip.svgStrokeWidth}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    {strokeData.paths.slice(0, stepIdx + 1).map((p, idx) => (
+                      <path
+                        key={`step-path-${p.id}`}
+                        d={p.d}
+                        stroke={idx === stepIdx ? C.vermilion : C.ink}
+                      />
+                    ))}
+                  </g>
+                </svg>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 3. Unified Practice Grid */}
+        <div
+          className="box-content"
+          style={{
+            width: tableWidthPx,
+            borderColor: C.border,
+            borderStyle: 'solid',
+            borderWidth: `${borderPx}px 0 0 ${borderPx}px`,
+          }}
+        >
+          {item.rows.map((row, rIdx) => (
+            <div key={`row-${entry.character}-${rIdx}`} className="flex">
+              {row.map((cell) => (
+                <PracticeCell
+                  key={cell.key}
+                  sizePx={cellSizePx}
+                  borderPx={borderPx}
+                  character={entry.character}
+                  strokeData={strokeData}
+                  guide={guide}
+                  isModel={cell.isModel}
+                  isTrace={cell.isTrace}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+  },
+  (prev, next) =>
+    prev.item.entry.character === next.item.entry.character &&
+    prev.pageIndex === next.pageIndex &&
+    prev.strokeData === next.strokeData &&
+    prev.showStrokeOrder === next.showStrokeOrder &&
+    prev.rowSignature === next.rowSignature &&
+    prev.headerBoxPx === next.headerBoxPx &&
+    prev.strokeBoxPx === next.strokeBoxPx &&
+    prev.strokeGapPx === next.strokeGapPx &&
+    prev.cellSizePx === next.cellSizePx &&
+    prev.borderPx === next.borderPx &&
+    prev.tableWidthPx === next.tableWidthPx &&
+    prev.onSheetContextMenu === next.onSheetContextMenu &&
+    prev.item.meaningsText === next.item.meaningsText &&
+    prev.item.metaText === next.item.metaText &&
+    prev.item.onyomiText === next.item.onyomiText &&
+    prev.item.kunyomiText === next.item.kunyomiText &&
+    prev.item.exampleWordText === next.item.exampleWordText &&
+    prev.item.exampleMeaningText === next.item.exampleMeaningText
+);
 
 interface PrintablePracticeSheetProps {
   entries: KanjiEntry[];
   options: PracticeSheetOptions;
   strokesByChar: Record<string, KanjiStrokeData>;
-  activePageIndex: number;
+  activePageIndex?: number;
   showAllPages?: boolean;
   /** Optional fixed scale ratio (e.g. 0.75, 1, 1.25). Omit to auto-fit container width. */
   zoomScale?: number;
@@ -145,11 +416,11 @@ interface PrintablePracticeSheetProps {
   printRootId?: string;
 }
 
-export function PrintablePracticeSheet({
+export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
   entries,
   options,
   strokesByChar,
-  activePageIndex,
+  activePageIndex = 0,
   showAllPages = false,
   zoomScale,
   onFitScaleChange,
@@ -199,6 +470,7 @@ export function PrintablePracticeSheet({
   }, [zoomScale, pageWidthPx]);
 
   const effectiveScale = zoomScale ?? fitScale;
+  const rowSignature = `${options.rowsPerKanji}|${options.boxesPerRow}|${options.gridStyle}|${options.traceGuide}|${options.showStrokeOrder ? 1 : 0}`;
   const safeActiveIndex =
     blueprint.pages.length === 0
       ? 0
@@ -340,234 +612,24 @@ export function PrintablePracticeSheet({
                   className="flex flex-col flex-1"
                   style={{ gap: mmToPx(metrics.blockGap) }}
                 >
-                  {page.entries.map((item) => {
-                    const { entry } = item;
-                    const strokeData = strokesByChar[entry.character] ?? null;
-                    const hasStrokes = Boolean(strokeData?.paths.length);
-
-                    return (
-                      <section
-                        key={`sheet-entry-${entry.character}`}
-                        onContextMenu={(e) => {
-                          if (!onSheetContextMenu) return;
-                          e.preventDefault();
-                          e.stopPropagation();
-                          onSheetContextMenu(e, page.pageIndex, entry);
-                        }}
-                        className="break-inside-avoid flex flex-col rounded-sm hover:bg-[#FAF8F3]/70 print:hover:bg-transparent"
-                        style={{ gap: mmToPx(S.entry.sectionGapMm) }}
-                      >
-                        {/* 1. Unboxed header kanji + formatted details */}
-                        <div
-                          className="flex items-center"
-                          style={{ gap: mmToPx(S.entry.headerGapMm) }}
-                        >
-                          <div
-                            className="shrink-0 flex items-center justify-center"
-                            style={{
-                              width: headerBoxPx,
-                              height: headerBoxPx,
-                              padding: headerBoxPx * S.entry.headerKanjiPadRatio,
-                            }}
-                          >
-                            {hasStrokes && strokeData ? (
-                              <svg
-                                viewBox="0 0 109 109"
-                                className="w-full h-full pointer-events-none"
-                                aria-hidden="true"
-                              >
-                                <g
-                                  fill="none"
-                                  stroke={C.ink}
-                                  strokeWidth={S.grid.kanjiStrokeWidth}
-                                  strokeLinecap="round"
-                                  strokeLinejoin="round"
-                                >
-                                  {strokeData.paths.map((s) => (
-                                    <path key={`hdr-${s.id}`} d={s.d} />
-                                  ))}
-                                </g>
-                              </svg>
-                            ) : (
-                              <span
-                                className="font-kanji leading-none"
-                                style={{
-                                  fontSize:
-                                    headerBoxPx *
-                                    (1 - S.entry.headerKanjiPadRatio * 2) *
-                                    S.grid.fallbackFontScale,
-                                  color: C.ink,
-                                }}
-                              >
-                                {entry.character}
-                              </span>
-                            )}
-                          </div>
-
-                          <div
-                            className="min-w-0 flex-1 flex flex-col justify-center"
-                            style={{ gap: mmToPx(S.entry.metaGapMm) }}
-                          >
-                            <div
-                              className="flex items-end justify-between min-w-0"
-                              style={{ gap: mmToPx(S.entry.meaningMetaGapMm) }}
-                            >
-                              <h3
-                                className="font-bold min-w-0 flex-1"
-                                style={{
-                                  fontFamily: `'${S.fonts.heading}', serif`,
-                                  fontSize: mmToPx(S.entry.meaningSizeMm),
-                                  lineHeight: S.entry.meaningLineHeight,
-                                  color: C.ink,
-                                }}
-                              >
-                                {item.meaningsText}
-                              </h3>
-                              <span
-                                className="tabular-nums whitespace-nowrap shrink-0 text-right"
-                                style={{
-                                  fontSize: mmToPx(S.entry.readingSizeMm),
-                                  lineHeight: S.entry.readingLineHeight,
-                                  color: C.muted,
-                                }}
-                              >
-                                {item.metaText}
-                              </span>
-                            </div>
-
-                            {item.onyomiText && (
-                              <div
-                                className="flex items-start min-w-0"
-                                style={{
-                                  gap: mmToPx(S.entry.labelDetailGapMm),
-                                  fontSize: mmToPx(S.entry.readingSizeMm),
-                                  lineHeight: S.entry.readingLineHeight,
-                                  color: C.muted,
-                                }}
-                              >
-                                <span className="shrink-0">音</span>
-                                <span className="min-w-0">{item.onyomiText}</span>
-                              </div>
-                            )}
-
-                            {item.kunyomiText && (
-                              <div
-                                className="flex items-start min-w-0"
-                                style={{
-                                  gap: mmToPx(S.entry.labelDetailGapMm),
-                                  fontSize: mmToPx(S.entry.readingSizeMm),
-                                  lineHeight: S.entry.readingLineHeight,
-                                  color: C.muted,
-                                }}
-                              >
-                                <span className="shrink-0">訓</span>
-                                <span className="min-w-0">{item.kunyomiText}</span>
-                              </div>
-                            )}
-
-                            {item.exampleWordText && (
-                              <div
-                                className="flex items-start min-w-0"
-                                style={{
-                                  gap: mmToPx(S.entry.labelDetailGapMm),
-                                  fontSize: mmToPx(S.entry.readingSizeMm),
-                                  lineHeight: S.entry.readingLineHeight,
-                                  color: C.muted,
-                                }}
-                              >
-                                <span className="shrink-0">例</span>
-                                <span className="shrink-0">
-                                  {item.exampleWordText}
-                                </span>
-                                {item.exampleMeaningText && (
-                                  <span className="min-w-0">
-                                    {item.exampleMeaningText}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* 2. Step-by-step KanjiVG Stroke Order Strip */}
-                        {blueprint.showStrokeOrder && hasStrokes && strokeData && (
-                          <div
-                            className="flex flex-wrap"
-                            style={{ gap: strokeGapPx }}
-                          >
-                            {strokeData.paths.map((stroke, stepIdx) => (
-                              <div
-                                key={`step-${entry.character}-${stroke.id}`}
-                                className="bg-white box-border"
-                                style={{
-                                  width: strokeBoxPx,
-                                  height: strokeBoxPx,
-                                  padding: strokeBoxPx * S.strokeStrip.padRatio,
-                                  border: `${mmToPx(S.strokeStrip.borderWidthMm)}px solid ${C.lightBorder}`,
-                                }}
-                              >
-                                <svg
-                                  viewBox="0 0 109 109"
-                                  className="w-full h-full"
-                                  aria-hidden="true"
-                                >
-                                  <g
-                                    fill="none"
-                                    strokeWidth={S.strokeStrip.svgStrokeWidth}
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    {strokeData.paths
-                                      .slice(0, stepIdx + 1)
-                                      .map((p, idx) => (
-                                        <path
-                                          key={`step-path-${p.id}`}
-                                          d={p.d}
-                                          stroke={
-                                            idx === stepIdx ? C.vermilion : C.ink
-                                          }
-                                        />
-                                      ))}
-                                  </g>
-                                </svg>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        {/* 3. Unified Practice Grid */}
-                        <div
-                          className="box-content"
-                          style={{
-                            width: tableWidthPx,
-                            borderColor: C.border,
-                            borderStyle: 'solid',
-                            borderWidth: `${borderPx}px 0 0 ${borderPx}px`,
-                          }}
-                        >
-                          {item.rows.map((row, rIdx) => (
-                            <div
-                              key={`row-${entry.character}-${rIdx}`}
-                              className="flex"
-                            >
-                              {row.map((cell) => (
-                                <PracticeCell
-                                  key={cell.key}
-                                  sizePx={cellSizePx}
-                                  borderPx={borderPx}
-                                  character={entry.character}
-                                  strokeData={strokeData}
-                                  guide={blueprint.guide}
-                                  isModel={cell.isModel}
-                                  isTrace={cell.isTrace}
-                                />
-                              ))}
-                            </div>
-                          ))}
-                        </div>
-                      </section>
-                    );
-                  })}
+                  {page.entries.map((item) => (
+                    <SheetEntrySection
+                      key={`sheet-entry-${item.entry.character}`}
+                      item={item}
+                      pageIndex={page.pageIndex}
+                      strokeData={strokesByChar[item.entry.character] ?? null}
+                      guide={blueprint.guide}
+                      showStrokeOrder={blueprint.showStrokeOrder}
+                      headerBoxPx={headerBoxPx}
+                      strokeBoxPx={strokeBoxPx}
+                      strokeGapPx={strokeGapPx}
+                      cellSizePx={cellSizePx}
+                      borderPx={borderPx}
+                      tableWidthPx={tableWidthPx}
+                      rowSignature={rowSignature}
+                      onSheetContextMenu={onSheetContextMenu}
+                    />
+                  ))}
                 </div>
               </div>
 
@@ -590,4 +652,4 @@ export function PrintablePracticeSheet({
       })}
     </div>
   );
-}
+});

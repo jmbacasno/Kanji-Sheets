@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useRef,
@@ -33,8 +34,7 @@ interface PreviewDeskProps {
   options: PracticeSheetOptions;
   strokesByChar: Record<string, KanjiStrokeData>;
   pageCount: number;
-  currentPage: number;
-  onPageChange: (pageIndex: number) => void;
+  resetPageTick: number;
   onSheetContextMenu: (
     e: MouseEvent<HTMLElement>,
     pageIndex: number,
@@ -44,13 +44,12 @@ interface PreviewDeskProps {
   onLoadStarter: () => void;
 }
 
-export function PreviewDesk({
+export const PreviewDesk = memo(function PreviewDesk({
   entries,
   options,
   strokesByChar,
   pageCount,
-  currentPage,
-  onPageChange,
+  resetPageTick,
   onSheetContextMenu,
   onPrint,
   onLoadStarter,
@@ -58,17 +57,17 @@ export function PreviewDesk({
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
   const fitScaleRef = useRef(1);
   const isFitModeRef = useRef(true);
-  const onPageChangeRef = useRef(onPageChange);
   const syncRafRef = useRef(0);
 
+  const [currentPage, setCurrentPage] = useState(0);
   const [zoomPct, setZoomPct] = useState(100);
   const [isFitMode, setIsFitMode] = useState(true);
   const [draftPageInput, setDraftPageInput] = useState<string | null>(null);
   const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    onPageChangeRef.current = onPageChange;
-  }, [onPageChange]);
+    setCurrentPage(0);
+  }, [resetPageTick]);
 
   useEffect(() => {
     return () => {
@@ -207,7 +206,7 @@ export function PreviewDesk({
           }
         });
 
-        onPageChangeRef.current(closestIndex);
+        setCurrentPage((prev) => (prev === closestIndex ? prev : closestIndex));
       });
     },
     []
@@ -217,7 +216,7 @@ export function PreviewDesk({
     (pageIndex: number) => {
       if (pageCount === 0) return;
       const clamped = Math.max(0, Math.min(pageIndex, pageCount - 1));
-      onPageChange(clamped);
+      setCurrentPage(clamped);
 
       const ref = transformRef.current;
       const wrapper = ref?.instance.wrapperComponent;
@@ -240,7 +239,7 @@ export function PreviewDesk({
 
       ref.setTransform(positionX, nextY, scale, 0);
     },
-    [pageCount, onPageChange]
+    [pageCount]
   );
 
   const handleZoomOut = useCallback(() => {
@@ -321,7 +320,6 @@ export function PreviewDesk({
               entries={entries}
               options={options}
               strokesByChar={strokesByChar}
-              activePageIndex={safePageIndex}
               showAllPages
               zoomScale={1}
               onSheetContextMenu={onSheetContextMenu}
@@ -470,4 +468,4 @@ export function PreviewDesk({
       </div>
     </main>
   );
-}
+});
