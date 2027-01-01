@@ -50,21 +50,26 @@ const styles = StyleSheet.create({
     lineHeight: S.header.titleLineHeight,
     color: C.ink,
     maxWidth: S.header.titleMaxWidthPct,
+    flexShrink: 1,
   },
   headerFields: {
     flexDirection: 'column',
+    flexShrink: 0,
     gap: mmToPt(S.header.fieldsGapMm),
   },
   headerFieldGroup: {
     flexDirection: 'row',
     alignItems: 'flex-end',
+    height: mmToPt(S.header.fieldRowHeightMm),
     gap: mmToPt(S.header.fieldGroupGapMm),
   },
   headerFieldLabel: {
     fontFamily: S.fonts.body,
     fontSize: mmToPt(S.header.labelSizeMm),
+    lineHeight: S.header.labelLineHeight,
     color: C.muted,
     width: mmToPt(S.header.labelWidthMm),
+    flexShrink: 0,
     textAlign: 'left',
   },
   headerLine: {
@@ -101,7 +106,7 @@ const styles = StyleSheet.create({
   },
   meaningRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: mmToPt(S.entry.meaningMetaGapMm),
   },
@@ -111,11 +116,12 @@ const styles = StyleSheet.create({
     fontSize: mmToPt(S.entry.meaningSizeMm),
     lineHeight: S.entry.meaningLineHeight,
     color: C.ink,
+    flexGrow: 1,
     flexShrink: 1,
   },
   detailRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'flex-start',
     gap: mmToPt(S.entry.labelDetailGapMm),
   },
   readingText: {

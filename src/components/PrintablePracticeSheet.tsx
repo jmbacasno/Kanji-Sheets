@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import {
+  SHEET_PREVIEW_FONT_STACKS,
   SHEET_STYLE_MM as S,
   buildPracticeSheetBlueprint,
   mmToPx,
@@ -115,6 +116,7 @@ function PracticeCell({
           <span
             className="font-kanji leading-none"
             style={{
+              fontFamily: SHEET_PREVIEW_FONT_STACKS.fallbackKanji,
               fontSize: innerPx * S.grid.fallbackFontScale,
               color: isModel ? C.ink : C.trace,
             }}
@@ -235,7 +237,7 @@ export function PrintablePracticeSheet({
                 paddingBottom: mmToPx(metrics.marginBottom),
                 paddingLeft: mmToPx(metrics.marginX),
                 paddingRight: mmToPx(metrics.marginX),
-                fontFamily: `'${S.fonts.body}', system-ui, sans-serif`,
+                fontFamily: SHEET_PREVIEW_FONT_STACKS.body,
               }}
             >
               <div className="flex flex-col min-h-0 flex-1">
@@ -249,9 +251,9 @@ export function PrintablePracticeSheet({
                     }}
                   >
                     <h2
-                      className="font-bold truncate"
+                      className="font-bold min-w-0 shrink break-words"
                       style={{
-                        fontFamily: `'${S.fonts.heading}', serif`,
+                        fontFamily: SHEET_PREVIEW_FONT_STACKS.heading,
                         fontSize: mmToPx(S.header.titleSizeMm),
                         lineHeight: S.header.titleLineHeight,
                         color: C.ink,
@@ -272,11 +274,17 @@ export function PrintablePracticeSheet({
                       >
                         <div
                           className="flex items-end whitespace-nowrap"
-                          style={{ gap: mmToPx(S.header.fieldGroupGapMm) }}
+                          style={{
+                            gap: mmToPx(S.header.fieldGroupGapMm),
+                            height: mmToPx(S.header.fieldRowHeightMm),
+                          }}
                         >
                           <span
-                            className="text-left shrink-0 leading-none"
-                            style={{ width: mmToPx(S.header.labelWidthMm) }}
+                            className="text-left shrink-0"
+                            style={{
+                              width: mmToPx(S.header.labelWidthMm),
+                              lineHeight: S.header.labelLineHeight,
+                            }}
                           >
                             Name:
                           </span>
@@ -291,11 +299,17 @@ export function PrintablePracticeSheet({
                         </div>
                         <div
                           className="flex items-end whitespace-nowrap"
-                          style={{ gap: mmToPx(S.header.fieldGroupGapMm) }}
+                          style={{
+                            gap: mmToPx(S.header.fieldGroupGapMm),
+                            height: mmToPx(S.header.fieldRowHeightMm),
+                          }}
                         >
                           <span
-                            className="text-left shrink-0 leading-none"
-                            style={{ width: mmToPx(S.header.labelWidthMm) }}
+                            className="text-left shrink-0"
+                            style={{
+                              width: mmToPx(S.header.labelWidthMm),
+                              lineHeight: S.header.labelLineHeight,
+                            }}
                           >
                             Date:
                           </span>
@@ -369,6 +383,8 @@ export function PrintablePracticeSheet({
                               <span
                                 className="font-kanji leading-none"
                                 style={{
+                                  fontFamily:
+                                    SHEET_PREVIEW_FONT_STACKS.fallbackKanji,
                                   fontSize:
                                     headerBoxPx *
                                     (1 - S.entry.headerKanjiPadRatio * 2) *
@@ -386,13 +402,13 @@ export function PrintablePracticeSheet({
                             style={{ gap: mmToPx(S.entry.metaGapMm) }}
                           >
                             <div
-                              className="flex items-baseline justify-between min-w-0"
+                              className="flex items-end justify-between min-w-0"
                               style={{ gap: mmToPx(S.entry.meaningMetaGapMm) }}
                             >
                               <h3
                                 className="font-bold min-w-0 flex-1"
                                 style={{
-                                  fontFamily: `'${S.fonts.heading}', serif`,
+                                  fontFamily: SHEET_PREVIEW_FONT_STACKS.heading,
                                   fontSize: mmToPx(S.entry.meaningSizeMm),
                                   lineHeight: S.entry.meaningLineHeight,
                                   color: C.ink,
@@ -414,7 +430,7 @@ export function PrintablePracticeSheet({
 
                             {item.onyomiText && (
                               <div
-                                className="flex items-baseline min-w-0"
+                                className="flex items-start min-w-0"
                                 style={{
                                   gap: mmToPx(S.entry.labelDetailGapMm),
                                   fontSize: mmToPx(S.entry.readingSizeMm),
@@ -429,7 +445,7 @@ export function PrintablePracticeSheet({
 
                             {item.kunyomiText && (
                               <div
-                                className="flex items-baseline min-w-0"
+                                className="flex items-start min-w-0"
                                 style={{
                                   gap: mmToPx(S.entry.labelDetailGapMm),
                                   fontSize: mmToPx(S.entry.readingSizeMm),
@@ -444,7 +460,7 @@ export function PrintablePracticeSheet({
 
                             {item.exampleWordText && (
                               <div
-                                className="flex items-baseline min-w-0"
+                                className="flex items-start min-w-0"
                                 style={{
                                   gap: mmToPx(S.entry.labelDetailGapMm),
                                   fontSize: mmToPx(S.entry.readingSizeMm),
@@ -453,7 +469,7 @@ export function PrintablePracticeSheet({
                                 }}
                               >
                                 <span className="shrink-0">例</span>
-                                <span className="shrink-0 whitespace-nowrap">
+                                <span className="shrink-0">
                                   {item.exampleWordText}
                                 </span>
                                 {item.exampleMeaningText && (

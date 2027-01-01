@@ -23,7 +23,10 @@ import {
 import { loadKanjiDataset, loadKanjiStrokes } from '@/data/kanjiDataset';
 import { STARTER_KANJI } from '@/data/presets';
 import { paginatePracticeSheet } from '@/utils/paginatePracticeSheet';
-import { generatePracticeSheetPdf } from '@/utils/generatePracticeSheetPdf';
+import {
+  generatePracticeSheetPdf,
+  printPracticeSheetPdf,
+} from '@/utils/generatePracticeSheetPdf';
 import {
   loadLastSession,
   loadSavedSheets,
@@ -92,6 +95,7 @@ export function App() {
   const [zoom, setZoom] = useState<ZoomPreset>('fit');
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
@@ -333,10 +337,21 @@ export function App() {
     }
   }, [selectedEntries, isExporting, options, strokesByChar, showToast]);
 
-  const handlePrint = useCallback(() => {
-    if (selectedEntries.length === 0) return;
-    window.print();
-  }, [selectedEntries.length]);
+  const handlePrint = useCallback(async () => {
+    if (selectedEntries.length === 0 || isPrinting) return;
+    setIsPrinting(true);
+    try {
+      await printPracticeSheetPdf({
+        entries: selectedEntries,
+        options,
+        strokesByChar,
+      });
+    } catch {
+      window.print();
+    } finally {
+      setIsPrinting(false);
+    }
+  }, [selectedEntries, isPrinting, options, strokesByChar]);
 
   const openFullPdfPreview = useCallback(() => {
     if (selectedEntries.length === 0) return;
@@ -407,11 +422,16 @@ export function App() {
           </button>
           <button
             type="button"
-            disabled={selectedEntries.length === 0}
-            onClick={handlePrint}
-            className="hover:text-foreground disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default"
+            disabled={selectedEntries.length === 0 || isPrinting}
+            onClick={() => {
+              void handlePrint();
+            }}
+            className="hover:text-foreground disabled:opacity-40 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default inline-flex items-center gap-1.5"
           >
-            Print
+            {isPrinting && (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+            )}
+            <span>{isPrinting ? 'Preparing…' : 'Print'}</span>
           </button>
           <button
             type="button"
@@ -646,12 +666,18 @@ export function App() {
 
               <button
                 type="button"
-                disabled={selectedEntries.length === 0}
-                onClick={handlePrint}
+                disabled={selectedEntries.length === 0 || isPrinting}
+                onClick={() => {
+                  void handlePrint();
+                }}
                 aria-label="Print sheet"
                 className="md:hidden h-7 w-7 rounded-md border border-border bg-panel hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-40 cursor-pointer"
               >
-                <Printer className="w-3.5 h-3.5" />
+                {isPrinting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Printer className="w-3.5 h-3.5" />
+                )}
               </button>
             </div>
           </div>
@@ -710,7 +736,9 @@ export function App() {
         onPreviewFullPdf={openFullPdfPreview}
         onPreviewSinglePdf={openSinglePdfPreview}
         onQuickZoomPreview={(idx) => setQuickPreviewPage(idx)}
-        onPrint={handlePrint}
+        onPrint={() => {
+          void handlePrint();
+        }}
         onDownloadPdf={() => {
           void handleDownloadPdf();
         }}
@@ -736,7 +764,9 @@ export function App() {
           setQuickPreviewPage(null);
           openFullPdfPreview();
         }}
-        onPrint={handlePrint}
+        onPrint={() => {
+          void handlePrint();
+        }}
         onDownloadPdf={() => {
           void handleDownloadPdf();
         }}

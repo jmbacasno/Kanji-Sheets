@@ -17,6 +17,27 @@ export const mmToPt = (mm: number): number => mm * MM_TO_PT;
 export const mmToPx = (mm: number): number => mm * MM_TO_PX;
 
 /**
+ * Exact TTF binaries shared by @react-pdf/renderer and the HTML sheet preview
+ * (@font-face in src/styles/global.css) so glyph widths and line-box metrics match.
+ */
+export const SHEET_FONT_URLS = {
+  zenMaruRegular:
+    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenmarugothic/ZenMaruGothic-Regular.ttf',
+  zenMaruMedium:
+    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenmarugothic/ZenMaruGothic-Medium.ttf',
+  zenOldMinchoBold:
+    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zenoldmincho/ZenOldMincho-Bold.ttf',
+  kleeOneRegular:
+    'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/kleeone/KleeOne-Regular.ttf',
+} as const;
+
+export const SHEET_PREVIEW_FONT_STACKS = {
+  heading: `'Sheet Heading TTF', 'Zen Old Mincho', serif`,
+  body: `'Sheet Body TTF', 'Zen Maru Gothic', system-ui, sans-serif`,
+  fallbackKanji: `'Sheet Kanji TTF', 'Klee One', 'LXGW WenKai TC', serif`,
+} as const;
+
+/**
  * Single source of truth for all practice sheet measurements (in mm),
  * typography tokens, stroke rendering constants, and SVG guide geometry.
  */
@@ -35,8 +56,10 @@ export const SHEET_STYLE_MM = {
     titleLineHeight: 1.08,
     titleMaxWidthPct: '58%',
     fieldsGapMm: 1.8,
+    fieldRowHeightMm: 3.2,
     fieldGroupGapMm: 1.8,
     labelSizeMm: 2.6,
+    labelLineHeight: 1,
     labelWidthMm: 9.5,
     lineWidthMm: 52,
     lineBorderBottomMm: 0.23,
