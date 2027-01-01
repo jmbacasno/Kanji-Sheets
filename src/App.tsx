@@ -1,5 +1,4 @@
 import {
-  startTransition,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -7,7 +6,6 @@ import {
   useState,
   type MouseEvent,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { Menu } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import {
@@ -73,7 +71,6 @@ export function App() {
   });
 
   const [resetPageTick, setResetPageTick] = useState(0);
-  const [isPreparingPrint, setIsPreparingPrint] = useState(false);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<SheetContextMenuState | null>(
@@ -351,11 +348,9 @@ export function App() {
         window.clearTimeout(titleTimer);
         restoreTitle();
         window.removeEventListener('afterprint', handleAfterPrint);
-        startTransition(() => setIsPreparingPrint(false));
       };
 
       window.addEventListener('afterprint', handleAfterPrint);
-      flushSync(() => setIsPreparingPrint(true));
       window.print();
     },
     [selectedEntries.length, focusEntry, options.title]
@@ -490,7 +485,6 @@ export function App() {
           strokesByChar={strokesByChar}
           pageCount={pages.length}
           resetPageTick={resetPageTick}
-          forceRenderAll={isPreparingPrint}
           onSheetContextMenu={handleSheetContextMenu}
           onPrint={handlePrintDefault}
           onLoadStarter={handleLoadStarter}

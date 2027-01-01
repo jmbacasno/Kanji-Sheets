@@ -17,7 +17,7 @@ export interface PracticeSheetOptions {
   showNameDate: boolean;
 }
 
-export const MAX_KANJI_PER_SHEET = 100;
+export const MAX_KANJI_PER_SHEET = 50;
 
 export const DEFAULT_PRACTICE_SHEET_OPTIONS: PracticeSheetOptions = {
   title: 'Kanji Practice Sheet',
