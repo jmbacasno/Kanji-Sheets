@@ -127,6 +127,8 @@
     height: auto !important;
     overflow: visible !important;
     margin: 0 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
     break-after: page;
     page-break-after: always;
   }
@@ -142,7 +144,8 @@
     box-shadow: none !important;
     margin: 0 !important;
     transform: none !important;
-    width: 100% !important;
-    height: auto !important;
+    overflow: hidden !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

@@ -387,7 +387,7 @@ export function App() {
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
   return (
-    <div className="min-h-screen lg:h-screen flex flex-col bg-background text-foreground lg:overflow-hidden">
+    <div className="min-h-screen lg:h-screen flex flex-col bg-background text-foreground lg:overflow-hidden print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
 
       {/* Top Bar (3-zone contract) */}
@@ -457,7 +457,7 @@ export function App() {
       </header>
 
       {/* Main Split Studio */}
-      <div className="flex-1 min-h-0 flex lg:grid lg:grid-cols-[400px_1fr] relative">
+      <div className="flex-1 min-h-0 flex lg:grid lg:grid-cols-[400px_1fr] relative print:block print:min-h-0">
         {/* Desktop Side Panel */}
         <div className="hidden lg:block print:hidden h-full min-h-0">
           <SidePanel
@@ -517,7 +517,7 @@ export function App() {
         )}
 
         {/* Right Side: Sheet Preview Desk */}
-        <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-canvas print:bg-white">
+        <main className="flex-1 min-w-0 min-h-0 flex flex-col bg-canvas print:block print:min-h-0 print:overflow-visible print:bg-white">
           {/* Preview Toolbar */}
           <div className="print:hidden min-h-11 px-4 lg:px-6 py-2 border-b border-border bg-panel/80 backdrop-blur-xs flex flex-wrap items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 text-xs text-muted-foreground min-w-0">
@@ -657,7 +657,7 @@ export function App() {
           </div>
 
           {/* Paper Canvas */}
-          <div className="flex-1 min-h-0 overflow-auto p-5 sm:p-8 lg:p-10 flex justify-center items-start print:p-0 print:overflow-visible">
+          <div className="flex-1 min-h-0 overflow-auto p-5 sm:p-8 lg:p-10 flex justify-center items-start print:block print:min-h-0 print:p-0 print:overflow-visible">
             {selectedEntries.length === 0 ? (
               <div className="print:hidden my-auto max-w-sm w-full rounded-xl border border-dashed border-border bg-panel px-6 py-12 text-center space-y-4">
                 <div className="mx-auto w-11 h-11 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
@@ -682,7 +682,7 @@ export function App() {
             ) : (
               <div
                 className={cn(
-                  'flex justify-center print:max-w-none print:w-full',
+                  'flex justify-center print:block print:mx-0 print:max-w-none print:w-full',
                   zoom === 'fit' ? 'w-full max-w-[820px]' : 'w-max mx-auto'
                 )}
               >
