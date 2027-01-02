@@ -32,8 +32,8 @@ function SegmentedControl<T extends string | number>({
 }) {
   return (
     <div className="space-y-1.5">
-      <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <div className="grid grid-flow-col auto-cols-fr gap-0.5 p-0.5 bg-muted rounded-lg">
+      <span className="text-xs font-medium text-on-surface-subtle">{label}</span>
+      <div className="grid grid-flow-col auto-cols-fr gap-0.5 p-0.5 bg-surface-high rounded-lg">
         {items.map((item) => {
           const active = item.value === value;
           return (
@@ -45,8 +45,8 @@ function SegmentedControl<T extends string | number>({
               className={cn(
                 'px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                 active
-                  ? 'bg-panel text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-surface-low text-on-surface shadow-xs'
+                  : 'text-on-surface-subtle hover:text-on-surface'
               )}
             >
               {item.label}
@@ -78,8 +78,8 @@ function ToggleRow({
       className="w-full flex items-center justify-between gap-4 py-3 text-left cursor-pointer group"
     >
       <div className="min-w-0">
-        <div className="text-sm font-medium text-foreground">{label}</div>
-        <div className="text-xs text-muted-foreground leading-snug mt-0.5">
+        <div className="text-sm font-medium text-on-surface">{label}</div>
+        <div className="text-xs text-on-surface-subtle leading-snug mt-0.5">
           {description}
         </div>
       </div>
@@ -87,12 +87,12 @@ function ToggleRow({
         aria-hidden="true"
         className={cn(
           'relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors duration-150',
-          checked ? 'bg-[#A92F25]' : 'bg-border'
+          checked ? 'bg-primary' : 'bg-outline-strong'
         )}
       >
         <span
           className={cn(
-            'inline-block h-4 w-4 rounded-full bg-white shadow-xs transform transition-transform duration-150 mt-0.5',
+            'inline-block h-4 w-4 rounded-full bg-on-primary shadow-xs transform transition-transform duration-150 mt-0.5',
             checked ? 'translate-x-4.5' : 'translate-x-0.5'
           )}
         />
@@ -116,7 +116,7 @@ export function SheetOptionsPanel({
       <div className="space-y-1.5">
         <label
           htmlFor="practice-sheet-title"
-          className="text-xs font-medium text-muted-foreground"
+          className="text-xs font-medium text-on-surface-subtle"
         >
           Sheet title
         </label>
@@ -126,7 +126,7 @@ export function SheetOptionsPanel({
           value={options.title}
           onChange={(e) => onChange('title', e.target.value)}
           placeholder="Kanji Practice Sheet"
-          className="w-full h-10 px-3 rounded-lg border border-border bg-panel text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-colors"
+          className="w-full h-10 px-3 rounded-lg border border-outline bg-surface-low text-sm text-on-surface placeholder:text-on-surface-subtle/80 focus:outline-none focus:ring-2 focus:ring-ring/45 focus:border-outline-strong transition-colors"
         />
       </div>
 
@@ -188,7 +188,7 @@ export function SheetOptionsPanel({
         onSelect={(v) => onChange('traceGuide', v)}
       />
 
-      <div className="divide-y divide-border border-t border-border pt-1">
+      <div className="divide-y divide-outline border-t border-outline pt-1">
         <ToggleRow
           label="Name & date line"
           description="Show blank Name and Date fields in the sheet header."
@@ -215,9 +215,9 @@ export function SheetOptionsPanel({
         />
       </div>
 
-      <div className="pt-3 border-t border-border space-y-1.5">
-        <span className="text-xs font-medium text-muted-foreground">Theme</span>
-        <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-muted rounded-lg">
+      <div className="pt-3 border-t border-outline space-y-1.5">
+        <span className="text-xs font-medium text-on-surface-subtle">Theme</span>
+        <div className="grid grid-cols-2 gap-0.5 p-0.5 bg-surface-high rounded-lg">
           <button
             type="button"
             aria-pressed={theme === 'light'}
@@ -225,8 +225,8 @@ export function SheetOptionsPanel({
             className={cn(
               'px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5',
               theme === 'light'
-                ? 'bg-panel text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-surface-low text-on-surface shadow-xs'
+                : 'text-on-surface-subtle hover:text-on-surface'
             )}
           >
             <Sun className="w-3.5 h-3.5" aria-hidden="true" />
@@ -239,8 +239,8 @@ export function SheetOptionsPanel({
             className={cn(
               'px-2 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5',
               theme === 'dark'
-                ? 'bg-panel text-foreground shadow-xs'
-                : 'text-muted-foreground hover:text-foreground'
+                ? 'bg-surface-low text-on-surface shadow-xs'
+                : 'text-on-surface-subtle hover:text-on-surface'
             )}
           >
             <Moon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -250,11 +250,11 @@ export function SheetOptionsPanel({
       </div>
 
       {isModified && (
-        <div className="pt-2 border-t border-border">
+        <div className="pt-2 border-t border-outline">
           <button
             type="button"
             onClick={onReset}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-subtle hover:text-on-surface transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Reset defaults</span>

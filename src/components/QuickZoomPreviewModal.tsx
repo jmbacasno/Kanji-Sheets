@@ -65,12 +65,12 @@ export function QuickZoomPreviewModal({
           : 'print:hidden'
       )}
     >
-      <header className="print:hidden h-14 shrink-0 bg-panel border-b border-border px-4 flex items-center justify-between gap-4">
+      <header className="print:hidden h-14 shrink-0 bg-surface-low border-b border-outline px-4 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <span className="font-heading text-base font-bold text-foreground truncate">
+          <span className="font-heading text-base font-bold text-on-surface truncate">
             {label || options.title.trim() || 'Kanji Practice Sheet'}
           </span>
-          <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap shrink-0">
+          <span className="text-xs text-on-surface-subtle tabular-nums whitespace-nowrap shrink-0">
             Page {pageIndex + 1} of {totalPages}
           </span>
         </div>
@@ -83,7 +83,7 @@ export function QuickZoomPreviewModal({
                 aria-label="Previous page"
                 disabled={pageIndex <= 0}
                 onClick={() => onChangePage(Math.max(0, pageIndex - 1))}
-                className="h-8 w-8 rounded-md border border-border inline-flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="h-8 w-8 rounded-md border border-outline inline-flex items-center justify-center text-on-surface hover:bg-surface-high disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -94,7 +94,7 @@ export function QuickZoomPreviewModal({
                 onClick={() =>
                   onChangePage(Math.min(totalPages - 1, pageIndex + 1))
                 }
-                className="h-8 w-8 rounded-md border border-border inline-flex items-center justify-center text-foreground hover:bg-muted disabled:opacity-35 cursor-pointer disabled:cursor-default"
+                className="h-8 w-8 rounded-md border border-outline inline-flex items-center justify-center text-on-surface hover:bg-surface-high disabled:opacity-35 cursor-pointer disabled:cursor-default"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -104,7 +104,7 @@ export function QuickZoomPreviewModal({
           <button
             type="button"
             onClick={onPrint}
-            className="h-8 px-3.5 rounded-md bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            className="h-8 px-3.5 rounded-md bg-primary hover:bg-primary/90 text-on-primary text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print / Save PDF</span>
@@ -114,7 +114,7 @@ export function QuickZoomPreviewModal({
             type="button"
             onClick={onClose}
             aria-label="Close preview"
-            className="h-8 w-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center justify-center cursor-pointer"
+            className="h-8 w-8 rounded-md text-on-surface-subtle hover:text-on-surface hover:bg-surface-high inline-flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>

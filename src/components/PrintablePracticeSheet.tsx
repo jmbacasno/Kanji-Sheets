@@ -227,7 +227,7 @@ const SheetEntrySection = memo(
               <h3
                 className="font-bold min-w-0 flex-1"
                 style={{
-                  fontFamily: `'${S.fonts.heading}', serif`,
+                  fontFamily: `'${S.fonts.heading}', system-ui, sans-serif`,
                   fontSize: mmToPx(S.entry.meaningSizeMm),
                   lineHeight: S.entry.meaningLineHeight,
                   color: C.ink,
@@ -528,7 +528,7 @@ export const PrintablePracticeSheet = memo(function PrintablePracticeSheet({
                     <h2
                       className="font-bold min-w-0 shrink break-words"
                       style={{
-                        fontFamily: `'${S.fonts.heading}', serif`,
+                        fontFamily: `'${S.fonts.heading}', system-ui, sans-serif`,
                         fontSize: mmToPx(S.header.titleSizeMm),
                         lineHeight: S.header.titleLineHeight,
                         color: C.ink,

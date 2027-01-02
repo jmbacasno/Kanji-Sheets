@@ -96,19 +96,19 @@ export function SheetContextMenu({
       role="menu"
       aria-label="Practice sheet preview menu"
       style={{ left: coords.left, top: coords.top }}
-      className="fixed z-50 w-60 rounded-lg border border-border bg-panel p-1.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.22)] animate-menu-in print:hidden"
+      className="fixed z-50 w-60 rounded-lg border border-outline bg-surface-low p-1.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.22)] animate-menu-in print:hidden"
     >
       {targetEntry && (
-        <div className="px-2.5 py-1.5 mb-1 border-b border-border flex items-baseline justify-between gap-2">
+        <div className="px-2.5 py-1.5 mb-1 border-b border-outline flex items-baseline justify-between gap-2">
           <div className="flex items-baseline gap-2 min-w-0">
-            <span className="font-kanji text-base font-medium text-foreground">
+            <span className="font-kanji text-base font-medium text-on-surface">
               {targetEntry.character}
             </span>
-            <span className="text-xs text-muted-foreground truncate">
+            <span className="text-xs text-on-surface-subtle truncate">
               {targetEntry.meanings[0] ?? ''}
             </span>
           </div>
-          <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">
+          <span className="text-[11px] tabular-nums text-on-surface-subtle shrink-0">
             {targetEntry.strokeCount}s
           </span>
         </div>
@@ -124,13 +124,13 @@ export function SheetContextMenu({
                 onClose();
                 onPreviewSingleSheet(targetEntry);
               }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-on-surface hover:bg-surface-high transition-colors cursor-pointer text-left"
             >
-              <FileSearch className="w-3.5 h-3.5 text-[#A92F25] shrink-0" aria-hidden="true" />
+              <FileSearch className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
               <span>Focus sheet: {targetEntry.character}</span>
             </button>
           </div>
-          <div className="my-1.5 h-px bg-border" />
+          <div className="my-1.5 h-px bg-outline" />
         </>
       )}
 
@@ -142,16 +142,16 @@ export function SheetContextMenu({
             onClose();
             onPrint();
           }}
-          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
+          className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-on-surface hover:bg-surface-high transition-colors cursor-pointer text-left"
         >
-          <Printer className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <Printer className="w-3.5 h-3.5 text-on-surface-subtle shrink-0" aria-hidden="true" />
           <span>Print / Save PDF</span>
         </button>
       </div>
 
       {targetEntry && (
         <>
-          <div className="my-1.5 h-px bg-border" />
+          <div className="my-1.5 h-px bg-outline" />
           <div className="space-y-0.5">
             <button
               type="button"
@@ -161,9 +161,9 @@ export function SheetContextMenu({
                 onClose();
                 if (entryIndex > 0) onMoveKanji(entryIndex, -1);
               }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default text-left"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-on-surface hover:bg-surface-high disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default text-left"
             >
-              <ArrowUp className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+              <ArrowUp className="w-3.5 h-3.5 text-on-surface-subtle shrink-0" aria-hidden="true" />
               <span>Move earlier</span>
             </button>
 
@@ -175,9 +175,9 @@ export function SheetContextMenu({
                 onClose();
                 if (entryIndex < totalEntries - 1) onMoveKanji(entryIndex, 1);
               }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default text-left"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-on-surface hover:bg-surface-high disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default text-left"
             >
-              <ArrowDown className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+              <ArrowDown className="w-3.5 h-3.5 text-on-surface-subtle shrink-0" aria-hidden="true" />
               <span>Move later</span>
             </button>
 
@@ -188,7 +188,7 @@ export function SheetContextMenu({
                 onClose();
                 onRemoveKanji(targetEntry.character);
               }}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-[#A92F25] dark:text-[#E56A5E] hover:bg-[#A92F25]/10 transition-colors cursor-pointer text-left"
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-danger hover:bg-danger-container transition-colors cursor-pointer text-left"
             >
               <Trash2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Remove {targetEntry.character}</span>

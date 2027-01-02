@@ -21,8 +21,8 @@ export const mmToPx = (mm: number): number => mm * MM_TO_PX;
 export const SHEET_STYLE_MM = {
   colors: PRACTICE_SHEET_COLORS,
   fonts: {
-    heading: 'Zen Old Mincho',
-    body: 'Zen Maru Gothic',
+    heading: 'Noto Sans JP',
+    body: 'Noto Sans JP',
     fallbackKanji: 'Klee One',
   },
   header: {

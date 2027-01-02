@@ -62,10 +62,10 @@ export function SidePanel({
   return (
     <aside
       aria-label="Kanji selection and sheet settings"
-      className="flex flex-col h-full bg-panel border-r border-border"
+      className="flex flex-col h-full bg-surface-low border-r border-outline"
     >
       <div className="px-4 pt-3.5 pb-1 flex items-center justify-between gap-2 shrink-0">
-        <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
+        <span className="font-display text-lg font-bold tracking-tight text-on-surface whitespace-nowrap shrink-0">
           Kanji Sheet
         </span>
 
@@ -74,14 +74,14 @@ export function SidePanel({
             type="button"
             onClick={onCloseMobile}
             aria-label="Close kanji panel"
-            className="lg:hidden p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
+            className="lg:hidden p-1.5 -mr-1.5 rounded-md text-on-surface-subtle hover:text-on-surface hover:bg-surface-high cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <div className="px-4 pt-2 pb-0 border-b border-border flex items-center justify-between gap-2 shrink-0">
+      <div className="px-4 pt-2 pb-0 border-b border-outline flex items-center justify-between gap-2 shrink-0">
         <div
           role="tablist"
           aria-label="Side panel tabs"
@@ -105,15 +105,15 @@ export function SidePanel({
                 className={cn(
                   'relative pb-2.5 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer flex items-center',
                   active
-                    ? 'text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'text-on-surface'
+                    : 'text-on-surface-subtle hover:text-on-surface'
                 )}
               >
                 <span>{tab.label}</span>
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-0.5 bg-[#A92F25]"
+                    className="absolute inset-x-0 bottom-0 h-0.5 bg-primary"
                   />
                 )}
               </button>
@@ -126,11 +126,11 @@ export function SidePanel({
         {activeTab === 'kanji' && (
           <>
             {isLoadingKanji ? (
-              <div className="py-12 text-center text-sm text-muted-foreground">
+              <div className="py-12 text-center text-sm text-on-surface-subtle">
                 Loading kanji dataset…
               </div>
             ) : loadError ? (
-              <div className="py-10 px-4 text-center text-sm text-[#A92F25] border border-dashed border-[#A92F25]/35 rounded-lg">
+              <div className="py-10 px-4 text-center text-sm text-danger bg-danger-container border border-dashed border-danger/35 rounded-lg">
                 {loadError}
               </div>
             ) : (

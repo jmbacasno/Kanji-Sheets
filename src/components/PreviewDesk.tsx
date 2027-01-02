@@ -113,24 +113,24 @@ export const PreviewDesk = memo(function PreviewDesk({
 
   if (entries.length === 0) {
     return (
-      <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-canvas print:block print:min-h-0 print:overflow-visible print:bg-white">
+      <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-surface print:block print:min-h-0 print:overflow-visible print:bg-white">
         <div className="print:hidden flex-1 min-h-0 p-5 sm:p-8 lg:p-10 flex items-center justify-center">
-          <div className="max-w-sm w-full rounded-xl border border-dashed border-border bg-panel px-6 py-12 text-center space-y-4">
-            <div className="mx-auto w-11 h-11 rounded-lg bg-muted flex items-center justify-center text-muted-foreground">
+          <div className="max-w-sm w-full rounded-xl border border-dashed border-outline bg-surface-low px-6 py-12 text-center space-y-4">
+            <div className="mx-auto w-11 h-11 rounded-lg bg-surface-high flex items-center justify-center text-on-surface-subtle">
               <FileText className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="space-y-1">
-              <h2 className="font-heading text-lg font-bold text-foreground">
+              <h2 className="font-heading text-lg font-bold text-on-surface">
                 No kanji selected
               </h2>
-              <p className="text-xs text-muted-foreground leading-relaxed">
+              <p className="text-xs text-on-surface-subtle leading-relaxed">
                 Pick kanji from the side panel to build your printable practice sheet. Right-click the preview anytime to focus on a kanji or print.
               </p>
             </div>
             <button
               type="button"
               onClick={onLoadStarter}
-              className="h-9 px-4 rounded-lg bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="h-9 px-4 rounded-lg bg-primary hover:bg-primary/90 text-on-primary text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               Load starter set (5)
             </button>
@@ -141,7 +141,7 @@ export const PreviewDesk = memo(function PreviewDesk({
   }
 
   return (
-    <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-canvas overflow-hidden print:block print:min-h-0 print:overflow-visible print:bg-white">
+    <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-surface overflow-hidden print:block print:min-h-0 print:overflow-visible print:bg-white">
       <div
         ref={scrollRef}
         onScroll={handleScroll}
@@ -162,7 +162,7 @@ export const PreviewDesk = memo(function PreviewDesk({
       <div
         role="toolbar"
         aria-label="Sheet preview controls"
-        className="print:hidden absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-1.5rem)] rounded-full border border-border bg-panel/95 backdrop-blur-sm shadow-[0_10px_30px_-8px_rgba(0,0,0,0.2),0_4px_12px_-4px_rgba(0,0,0,0.1)] px-2 py-1.5 flex items-center gap-1"
+        className="print:hidden absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] sm:bottom-5 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-1.5rem)] rounded-full border border-outline bg-surface-low/95 backdrop-blur-sm shadow-[0_10px_30px_-8px_rgba(0,0,0,0.2),0_4px_12px_-4px_rgba(0,0,0,0.1)] px-2 py-1.5 flex items-center gap-1"
       >
         {/* Page navigation: < [input] of [total] > */}
         <div className="flex items-center gap-1" aria-label="Page navigation">
@@ -172,12 +172,12 @@ export const PreviewDesk = memo(function PreviewDesk({
             title="Previous page"
             disabled={safePageIndex <= 0}
             onClick={() => handleJumpToPage(safePageIndex - 1)}
-            className="h-8 w-7 rounded-full hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+            className="h-8 w-7 rounded-full hover:bg-surface-high inline-flex items-center justify-center text-on-surface disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
 
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground whitespace-nowrap">
+          <div className="flex items-center gap-1.5 text-xs text-on-surface-subtle whitespace-nowrap">
             <input
               type="text"
               inputMode="numeric"
@@ -214,10 +214,10 @@ export const PreviewDesk = memo(function PreviewDesk({
                   e.currentTarget.blur();
                 }
               }}
-              className="h-7 w-9 rounded-md border border-border bg-background text-center text-xs font-medium tabular-nums text-foreground focus:outline-none focus:ring-2 focus:ring-ring/35 disabled:opacity-70"
+              className="h-7 w-9 rounded-md border border-outline bg-surface text-center text-xs font-medium tabular-nums text-on-surface focus:outline-none focus:ring-2 focus:ring-ring/45 disabled:opacity-70"
             />
             <span>of</span>
-            <span className="tabular-nums font-medium text-foreground">
+            <span className="tabular-nums font-medium text-on-surface">
               {pageCount}
             </span>
           </div>
@@ -228,20 +228,20 @@ export const PreviewDesk = memo(function PreviewDesk({
             title="Next page"
             disabled={safePageIndex >= pageCount - 1}
             onClick={() => handleJumpToPage(safePageIndex + 1)}
-            className="h-8 w-7 rounded-full hover:bg-muted inline-flex items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
+            className="h-8 w-7 rounded-full hover:bg-surface-high inline-flex items-center justify-center text-on-surface disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
           >
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
+        <span className="h-5 w-px bg-outline mx-1 shrink-0" aria-hidden="true" />
 
         <button
           type="button"
           aria-label="Print sheet"
           title="Print sheet"
           onClick={onPrint}
-          className="h-8 w-8 rounded-full bg-[#A92F25] hover:bg-[#8E261E] active:scale-[0.96] text-white inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
+          className="h-8 w-8 rounded-full bg-primary hover:bg-primary/90 active:scale-[0.96] text-on-primary inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
         >
           <Printer className="w-4 h-4" aria-hidden="true" />
         </button>

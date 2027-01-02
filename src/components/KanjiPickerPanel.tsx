@@ -42,10 +42,10 @@ const KanjiTile = memo(function KanjiTile({
       className={cn(
         'flex flex-col items-center justify-center rounded-lg border px-1 py-2 transition-colors cursor-pointer min-h-[64px] [content-visibility:auto] [contain-intrinsic-size:auto_64px]',
         isSelected
-          ? 'border-[#A92F25] bg-[#A92F25] text-white'
+          ? 'border-primary bg-primary text-on-primary'
           : isAtLimit
-            ? 'border-border bg-panel text-foreground opacity-45'
-            : 'border-border bg-panel text-foreground hover:border-foreground/40 hover:bg-muted/50'
+            ? 'border-outline bg-surface-low text-on-surface opacity-45'
+            : 'border-outline bg-surface-low text-on-surface hover:border-outline-strong hover:bg-surface-high/70'
       )}
     >
       <span className="font-kanji text-2xl font-normal leading-none">
@@ -54,7 +54,7 @@ const KanjiTile = memo(function KanjiTile({
       <span
         className={cn(
           'text-[10px] mt-1.5 truncate max-w-full leading-tight px-0.5',
-          isSelected ? 'text-white/90' : 'text-muted-foreground'
+          isSelected ? 'text-on-primary/90' : 'text-on-surface-subtle'
         )}
       >
         {entry.meanings[0] ?? ''}
@@ -104,18 +104,18 @@ const OrderChip = memo(function OrderChip({
       onDragEnd={onDragEnd}
       title={`${character} — ${meaning} (drag to reorder)`}
       className={cn(
-        'inline-flex items-center gap-0.5 h-8 pl-2 pr-1 rounded-md border bg-muted/60 overflow-hidden transition-colors cursor-grab active:cursor-grabbing',
-        isDragOver ? 'border-[#A92F25] bg-[#A92F25]/10' : 'border-border'
+        'inline-flex items-center gap-0.5 h-8 pl-2 pr-1 rounded-md border bg-surface-high/70 overflow-hidden transition-colors cursor-grab active:cursor-grabbing',
+        isDragOver ? 'border-primary bg-primary-container' : 'border-outline'
       )}
     >
-      <span className="font-kanji text-base font-medium text-foreground leading-none select-none">
+      <span className="font-kanji text-base font-medium text-on-surface leading-none select-none">
         {character}
       </span>
       <button
         type="button"
         onClick={() => onRemove(character)}
         aria-label={`Remove ${character}`}
-        className="p-0.5 rounded text-muted-foreground hover:text-[#A92F25] dark:hover:text-[#E56A5E] transition-colors cursor-pointer"
+        className="p-0.5 rounded text-on-surface-subtle hover:text-danger transition-colors cursor-pointer"
       >
         <X className="w-3.5 h-3.5" aria-hidden="true" />
       </button>
@@ -237,10 +237,10 @@ export function KanjiPickerPanel({
   return (
     <div className="flex flex-col gap-4">
       {/* Selected Order Tray */}
-      <section className="space-y-2 pb-4 border-b border-border">
+      <section className="space-y-2 pb-4 border-b border-outline">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="font-medium text-foreground">Sheet order</span>
+          <div className="flex items-center gap-2 text-xs text-on-surface-subtle">
+            <span className="font-medium text-on-surface">Sheet order</span>
             <span aria-hidden="true">·</span>
             <span className="tabular-nums">
               {selectedChars.length} / {MAX_KANJI_PER_SHEET} kanji
@@ -250,7 +250,7 @@ export function KanjiPickerPanel({
             <button
               type="button"
               onClick={onClearAll}
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-[#A92F25] dark:hover:text-[#E56A5E] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1 text-xs text-on-surface-subtle hover:text-danger transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Clear</span>
@@ -259,7 +259,7 @@ export function KanjiPickerPanel({
         </div>
 
         {selectedEntries.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border px-3 py-3 text-xs text-muted-foreground text-center">
+          <div className="rounded-lg border border-dashed border-outline px-3 py-3 text-xs text-on-surface-subtle text-center">
             Select kanji below or load a set from Presets.
           </div>
         ) : (
@@ -288,7 +288,7 @@ export function KanjiPickerPanel({
       <div className="space-y-2.5">
         <div className="relative">
           <Search
-            className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-on-surface-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -303,14 +303,14 @@ export function KanjiPickerPanel({
             }}
             placeholder="Search meaning, reading, or paste 日本語..."
             aria-label="Search or paste kanji"
-            className="w-full h-10 pl-9 pr-9 rounded-lg border border-border bg-panel text-sm text-foreground placeholder:text-muted-foreground/80 focus:outline-none focus:ring-2 focus:ring-ring/30 focus:border-ring transition-colors"
+            className="w-full h-10 pl-9 pr-9 rounded-lg border border-outline bg-surface-low text-sm text-on-surface placeholder:text-on-surface-subtle/80 focus:outline-none focus:ring-2 focus:ring-ring/45 focus:border-outline-strong transition-colors"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-on-surface-subtle hover:text-on-surface cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -321,7 +321,7 @@ export function KanjiPickerPanel({
           <button
             type="button"
             onClick={handleAddPastedMatches}
-            className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#A92F25]/35 bg-[#A92F25]/5 hover:bg-[#A92F25]/10 text-xs font-medium text-[#A92F25] dark:text-[#E56A5E] transition-colors cursor-pointer"
+            className="w-full h-9 inline-flex items-center justify-center gap-1.5 rounded-lg border border-primary/35 bg-primary-container hover:bg-primary/15 text-xs font-medium text-on-primary-container transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>
@@ -337,7 +337,7 @@ export function KanjiPickerPanel({
           <div
             role="tablist"
             aria-label="Filter by JLPT level"
-            className="flex items-center gap-0.5 p-0.5 bg-muted rounded-lg"
+            className="flex items-center gap-0.5 p-0.5 bg-surface-high rounded-lg"
           >
             {LEVEL_OPTIONS.map((opt) => (
               <button
@@ -349,8 +349,8 @@ export function KanjiPickerPanel({
                 className={cn(
                   'px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer',
                   levelFilter === opt.value
-                    ? 'bg-panel text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'bg-surface-low text-on-surface shadow-xs'
+                    : 'text-on-surface-subtle hover:text-on-surface'
                 )}
               >
                 {opt.label}
@@ -358,7 +358,7 @@ export function KanjiPickerPanel({
             ))}
           </div>
 
-          <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+          <span className="text-[11px] text-on-surface-subtle tabular-nums whitespace-nowrap">
             {filteredList.length} kanji found
           </span>
         </div>
@@ -366,7 +366,7 @@ export function KanjiPickerPanel({
 
       {/* Kanji Grid */}
       {filteredList.length === 0 ? (
-        <div className="py-10 text-center text-xs text-muted-foreground border border-dashed border-border rounded-lg">
+        <div className="py-10 text-center text-xs text-on-surface-subtle border border-dashed border-outline rounded-lg">
           No kanji matched your search and filters.
         </div>
       ) : (

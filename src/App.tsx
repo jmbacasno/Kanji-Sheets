@@ -423,12 +423,12 @@ export function App() {
     : -1;
 
   return (
-    <div className="fixed inset-0 flex flex-col bg-background text-foreground overflow-hidden print:static print:inset-auto print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
+    <div className="fixed inset-0 flex flex-col bg-surface text-on-surface overflow-hidden print:static print:inset-auto print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
       <style>{`@media print { @page { size: ${paperDim.cssSize}; margin: 0; } }`}</style>
 
       {/* Mobile Top Bar (hidden on desktop; app name lives in SidePanel) */}
-      <header className="lg:hidden print:hidden h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 border-b border-border bg-panel px-4 flex items-center justify-between gap-4 z-30">
-        <span className="font-display text-lg font-bold tracking-tight text-foreground whitespace-nowrap shrink-0">
+      <header className="lg:hidden print:hidden h-[calc(3.5rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] shrink-0 border-b border-outline bg-surface-low px-4 flex items-center justify-between gap-4 z-30">
+        <span className="font-display text-lg font-bold tracking-tight text-on-surface whitespace-nowrap shrink-0">
           Kanji Sheet
         </span>
 
@@ -437,7 +437,7 @@ export function App() {
           onClick={() => setMobilePanelOpen(true)}
           aria-label="Open kanji panel"
           title="Kanji"
-          className="h-9 w-9 rounded-lg hover:bg-muted text-foreground inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+          className="h-9 w-9 rounded-lg hover:bg-surface-high text-on-surface inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
         >
           <Menu className="w-5 h-5" aria-hidden="true" />
         </button>
@@ -563,7 +563,7 @@ export function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 rounded-lg bg-foreground text-background px-4 py-2.5 text-xs font-medium shadow-lg animate-menu-in print:hidden"
+          className="fixed bottom-5 right-5 z-50 rounded-lg bg-on-surface text-surface-low px-4 py-2.5 text-xs font-medium shadow-lg animate-menu-in print:hidden"
         >
           {toastMessage}
         </div>
