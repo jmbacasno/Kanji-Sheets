@@ -3,7 +3,6 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type MouseEvent,
 } from 'react';
@@ -19,7 +18,7 @@ import {
 import { loadKanjiDataset, loadKanjiStrokes } from '@/data/kanjiDataset';
 import { STARTER_KANJI } from '@/data/presets';
 import { paginatePracticeSheet } from '@/utils/paginatePracticeSheet';
-import { printElementInIframe } from '@/utils/printInIframe';
+import { buildPrintUrl } from '@/utils/printUrl';
 import {
   loadLastSession,
   loadSavedSheets,
@@ -332,40 +331,30 @@ export function App() {
     });
   }, []);
 
-  const printCleanupRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    return () => {
-      printCleanupRef.current?.();
-      printCleanupRef.current = null;
-    };
-  }, []);
-
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
-  const handlePrint = useCallback(
-    (customTitle?: string) => {
-      if (selectedEntries.length === 0 && !focusEntry) return;
-      printCleanupRef.current?.();
-      printCleanupRef.current = null;
-
-      const elementId = focusEntry
-        ? 'quick-zoom-preview-root'
-        : 'practice-sheet-print-root';
-      const nextTitle = (customTitle || options.title).trim();
-
-      printCleanupRef.current = printElementInIframe({
-        elementId,
-        title: nextTitle,
-        pageCssSize: paperDim.cssSize,
-      });
-    },
-    [selectedEntries.length, focusEntry, options.title, paperDim.cssSize]
+  const mainPrintHref = useMemo(
+    () => buildPrintUrl(selectedChars, options),
+    [selectedChars, options]
   );
 
-  const handlePrintDefault = useCallback(() => {
-    handlePrint();
-  }, [handlePrint]);
+  const focusOptions = useMemo(
+    () =>
+      focusEntry
+        ? {
+            ...options,
+            title: `${focusEntry.character} Practice Sheet`,
+            rowsPerKanji: 3 as const,
+          }
+        : options,
+    [focusEntry, options]
+  );
+
+  const focusPrintHref = useMemo(
+    () =>
+      focusEntry ? buildPrintUrl([focusEntry.character], focusOptions) : '',
+    [focusEntry, focusOptions]
+  );
 
   const handleLoadStarter = useCallback(() => {
     handleReplaceChars(STARTER_KANJI);
@@ -491,7 +480,7 @@ export function App() {
           pageCount={pages.length}
           resetPageTick={resetPageTick}
           onSheetContextMenu={handleSheetContextMenu}
-          onPrint={handlePrintDefault}
+          printHref={mainPrintHref}
           onLoadStarter={handleLoadStarter}
         />
       </div>
@@ -503,7 +492,7 @@ export function App() {
         totalEntries={selectedChars.length}
         onClose={() => setContextMenu(null)}
         onPreviewSingleSheet={handleOpenFocusSheet}
-        onPrint={() => handlePrint()}
+        printHref={mainPrintHref}
         onMoveKanji={handleMoveChar}
         onRemoveKanji={handleRemoveChar}
       />
@@ -512,15 +501,7 @@ export function App() {
       <QuickZoomPreviewModal
         open={focusEntry !== null}
         entries={focusEntry ? [focusEntry] : []}
-        options={
-          focusEntry
-            ? {
-                ...options,
-                title: `${focusEntry.character} Practice Sheet`,
-                rowsPerKanji: 3,
-              }
-            : options
-        }
+        options={focusOptions}
         strokesByChar={strokesByChar}
         pageIndex={0}
         totalPages={1}
@@ -532,11 +513,7 @@ export function App() {
         printableFocus={focusEntry !== null}
         onChangePage={() => {}}
         onClose={() => setFocusEntry(null)}
-        onPrint={() =>
-          handlePrint(
-            focusEntry ? `${focusEntry.character} Practice Sheet` : undefined
-          )
-        }
+        printHref={focusPrintHref}
       />
 
       {/* Subtle Toast */}

@@ -40,7 +40,7 @@ interface PreviewDeskProps {
     pageIndex: number,
     entry?: KanjiEntry
   ) => void;
-  onPrint: () => void;
+  printHref: string;
   onLoadStarter: () => void;
 }
 
@@ -51,7 +51,7 @@ export const PreviewDesk = memo(function PreviewDesk({
   pageCount,
   resetPageTick,
   onSheetContextMenu,
-  onPrint,
+  printHref,
   onLoadStarter,
 }: PreviewDeskProps) {
   const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
@@ -469,15 +469,16 @@ export const PreviewDesk = memo(function PreviewDesk({
 
         <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
 
-        <button
-          type="button"
+        <a
+          href={printHref}
+          target="_blank"
+          rel="noopener noreferrer"
           aria-label="Print sheet"
           title="Print sheet"
-          onClick={onPrint}
           className="h-8 w-8 rounded-full bg-[#A92F25] hover:bg-[#8E261E] active:scale-[0.96] text-white inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
         >
           <Printer className="w-4 h-4" aria-hidden="true" />
-        </button>
+        </a>
       </div>
     </main>
   );

@@ -72,6 +72,17 @@
     scrollbar-color: var(--border) transparent;
   }
 
+  html.print-mode,
+  html.print-mode body {
+    color-scheme: light;
+    background-color: #eceae4;
+    color: #1d1c1a;
+    height: auto;
+    min-height: 100%;
+    overflow: auto;
+    overscroll-behavior: auto;
+  }
+
   .font-kanji {
     font-synthesis-weight: none;
   }
