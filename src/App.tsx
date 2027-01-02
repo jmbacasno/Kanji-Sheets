@@ -19,6 +19,7 @@ import {
 import { loadKanjiDataset, loadKanjiStrokes } from '@/data/kanjiDataset';
 import { STARTER_KANJI } from '@/data/presets';
 import { paginatePracticeSheet } from '@/utils/paginatePracticeSheet';
+import { printElementInIframe } from '@/utils/printInIframe';
 import {
   loadLastSession,
   loadSavedSheets,
@@ -340,40 +341,26 @@ export function App() {
     };
   }, []);
 
+  const paperDim = PAPER_DIMENSIONS[options.paperSize];
+
   const handlePrint = useCallback(
     (customTitle?: string) => {
       if (selectedEntries.length === 0 && !focusEntry) return;
       printCleanupRef.current?.();
+      printCleanupRef.current = null;
 
-      const previousTitle = document.title;
+      const elementId = focusEntry
+        ? 'quick-zoom-preview-root'
+        : 'practice-sheet-print-root';
       const nextTitle = (customTitle || options.title).trim();
-      if (nextTitle) {
-        document.title = nextTitle;
-      }
 
-      const restoreTitle = () => {
-        document.title = previousTitle;
-      };
-      const titleTimer = window.setTimeout(restoreTitle, 1000);
-
-      const handleAfterPrint = () => {
-        cleanup();
-      };
-
-      const cleanup = () => {
-        window.clearTimeout(titleTimer);
-        restoreTitle();
-        window.removeEventListener('afterprint', handleAfterPrint);
-        if (printCleanupRef.current === cleanup) {
-          printCleanupRef.current = null;
-        }
-      };
-
-      printCleanupRef.current = cleanup;
-      window.addEventListener('afterprint', handleAfterPrint, { once: true });
-      window.print();
+      printCleanupRef.current = printElementInIframe({
+        elementId,
+        title: nextTitle,
+        pageCssSize: paperDim.cssSize,
+      });
     },
-    [selectedEntries.length, focusEntry, options.title]
+    [selectedEntries.length, focusEntry, options.title, paperDim.cssSize]
   );
 
   const handlePrintDefault = useCallback(() => {
@@ -407,8 +394,6 @@ export function App() {
   const contextEntryIndex = contextMenu?.entry
     ? selectedChars.indexOf(contextMenu.entry.character)
     : -1;
-
-  const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
   return (
     <div className="fixed inset-0 flex flex-col bg-background text-foreground overflow-hidden print:static print:inset-auto print:block print:h-auto print:min-h-0 print:overflow-visible print:bg-white">
