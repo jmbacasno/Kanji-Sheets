@@ -21,7 +21,7 @@ interface SheetContextMenuProps {
   totalEntries: number;
   onClose: () => void;
   onPreviewSingleSheet: (entry: KanjiEntry) => void;
-  printHref: string;
+  onPrint: () => void;
   onMoveKanji: (index: number, direction: -1 | 1) => void;
   onRemoveKanji: (character: string) => void;
 }
@@ -32,7 +32,7 @@ export function SheetContextMenu({
   totalEntries,
   onClose,
   onPreviewSingleSheet,
-  printHref,
+  onPrint,
   onMoveKanji,
   onRemoveKanji,
 }: SheetContextMenuProps) {
@@ -135,17 +135,18 @@ export function SheetContextMenu({
       )}
 
       <div className="space-y-0.5">
-        <a
-          href={printHref}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           role="menuitem"
-          onClick={onClose}
+          onClick={() => {
+            onClose();
+            onPrint();
+          }}
           className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium text-foreground hover:bg-muted transition-colors cursor-pointer text-left"
         >
           <Printer className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
           <span>Print / Save PDF</span>
-        </a>
+        </button>
       </div>
 
       {targetEntry && (

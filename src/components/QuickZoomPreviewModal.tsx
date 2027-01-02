@@ -17,7 +17,7 @@ interface QuickZoomPreviewModalProps {
   printableFocus?: boolean;
   onChangePage: (next: number) => void;
   onClose: () => void;
-  printHref: string;
+  onPrint: () => void;
 }
 
 export function QuickZoomPreviewModal({
@@ -31,7 +31,7 @@ export function QuickZoomPreviewModal({
   printableFocus = false,
   onChangePage,
   onClose,
-  printHref,
+  onPrint,
 }: QuickZoomPreviewModalProps) {
   useEffect(() => {
     if (!open) return;
@@ -101,15 +101,14 @@ export function QuickZoomPreviewModal({
             </div>
           )}
 
-          <a
-            href={printHref}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={onPrint}
             className="h-8 px-3.5 rounded-md bg-[#A92F25] hover:bg-[#8E261E] text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Print / Save PDF</span>
-          </a>
+          </button>
 
           <button
             type="button"

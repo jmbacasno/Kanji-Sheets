@@ -72,17 +72,6 @@
     scrollbar-color: var(--border) transparent;
   }
 
-  html.print-mode,
-  html.print-mode body {
-    color-scheme: light;
-    background-color: #eceae4;
-    color: #1d1c1a;
-    height: auto;
-    min-height: 100%;
-    overflow: auto;
-    overscroll-behavior: auto;
-  }
-
   .font-kanji {
     font-synthesis-weight: none;
   }
@@ -126,17 +115,6 @@
     height: auto !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-  }
-
-  .rzpp-print-wrapper,
-  .rzpp-print-content {
-    display: block !important;
-    width: 100% !important;
-    height: auto !important;
-    overflow: visible !important;
-    transform: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
   }
 
   #practice-sheet-print-root,

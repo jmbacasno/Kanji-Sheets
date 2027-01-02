@@ -6,28 +6,10 @@ import {
   useState,
   type MouseEvent,
 } from 'react';
-import {
-  TransformComponent,
-  TransformWrapper,
-  type ReactZoomPanPinchRef,
-} from 'react-zoom-pan-pinch';
-import {
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Minus,
-  Plus,
-  Printer,
-  Scan,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Printer } from 'lucide-react';
 import type { KanjiEntry, KanjiStrokeData } from '@/types/kanji';
 import type { PracticeSheetOptions } from '@/types/sheet';
 import { PrintablePracticeSheet } from '@/components/PrintablePracticeSheet';
-import { cn } from '@/utils/cn';
-
-const MIN_SCALE = 0.25;
-const MAX_SCALE = 2;
-const ZOOM_STEP = 0.25;
 
 interface PreviewDeskProps {
   entries: KanjiEntry[];
@@ -40,7 +22,7 @@ interface PreviewDeskProps {
     pageIndex: number,
     entry?: KanjiEntry
   ) => void;
-  printHref: string;
+  onPrint: () => void;
   onLoadStarter: () => void;
 }
 
@@ -51,35 +33,20 @@ export const PreviewDesk = memo(function PreviewDesk({
   pageCount,
   resetPageTick,
   onSheetContextMenu,
-  printHref,
+  onPrint,
   onLoadStarter,
 }: PreviewDeskProps) {
-  const transformRef = useRef<ReactZoomPanPinchRef | null>(null);
-  const fitScaleRef = useRef(1);
-  const isFitModeRef = useRef(true);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const syncRafRef = useRef(0);
 
   const [currentPage, setCurrentPage] = useState(0);
-  const [zoomPct, setZoomPct] = useState(100);
-  const [isFitMode, setIsFitMode] = useState(true);
   const [draftPageInput, setDraftPageInput] = useState<string | null>(null);
-  const [wrapperEl, setWrapperEl] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setCurrentPage(0);
-    const ref = transformRef.current;
-    const wrapper = ref?.instance.wrapperComponent;
-    const content = ref?.instance.contentComponent;
-    if (!ref || !wrapper || !content) return;
-    window.requestAnimationFrame(() => {
-      const { scale, positionX } = ref.instance.state;
-      const scaledH = content.offsetHeight * scale;
-      const nextY =
-        wrapper.clientHeight > scaledH
-          ? (wrapper.clientHeight - scaledH) / 2
-          : 0;
-      ref.setTransform(positionX, nextY, scale, 0);
-    });
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
   }, [resetPageTick]);
 
   useEffect(() => {
@@ -93,137 +60,35 @@ export const PreviewDesk = memo(function PreviewDesk({
   const safePageIndex =
     pageCount === 0 ? 0 : Math.min(currentPage, pageCount - 1);
 
-  const computeFitScale = useCallback((ref: ReactZoomPanPinchRef) => {
-    const wrapper = ref.instance.wrapperComponent;
-    const content = ref.instance.contentComponent;
-    if (!wrapper || !content || content.offsetWidth <= 0) return null;
-    const rawScale = wrapper.clientWidth / content.offsetWidth;
-    return Math.max(MIN_SCALE, Math.min(1, rawScale));
+  const handleScroll = useCallback(() => {
+    if (syncRafRef.current) return;
+    syncRafRef.current = window.requestAnimationFrame(() => {
+      syncRafRef.current = 0;
+      const scrollEl = scrollRef.current;
+      if (!scrollEl) return;
+
+      const frames = scrollEl.querySelectorAll<HTMLElement>(
+        '[data-sheet-page-index]'
+      );
+      if (frames.length <= 1) return;
+
+      const targetLine = scrollEl.getBoundingClientRect().top + 32;
+      let closestIndex = 0;
+      let closestDistance = Number.POSITIVE_INFINITY;
+
+      frames.forEach((frame) => {
+        const rect = frame.getBoundingClientRect();
+        const idx = Number(frame.dataset.sheetPageIndex ?? '0');
+        const distance = Math.abs(rect.top - targetLine);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closestIndex = idx;
+        }
+      });
+
+      setCurrentPage((prev) => (prev === closestIndex ? prev : closestIndex));
+    });
   }, []);
-
-  const applyFit = useCallback(
-    (ref: ReactZoomPanPinchRef, preserveTop = false) => {
-      const wrapper = ref.instance.wrapperComponent;
-      const content = ref.instance.contentComponent;
-      const nextScale = computeFitScale(ref);
-      if (!wrapper || !content || nextScale === null) return;
-
-      fitScaleRef.current = nextScale;
-      isFitModeRef.current = true;
-      setIsFitMode(true);
-      setZoomPct(Math.round(nextScale * 100));
-
-      const scaledW = content.offsetWidth * nextScale;
-      const scaledH = content.offsetHeight * nextScale;
-      const posX =
-        wrapper.clientWidth > scaledW
-          ? (wrapper.clientWidth - scaledW) / 2
-          : 0;
-
-      let posY = 0;
-      if (wrapper.clientHeight > scaledH) {
-        posY = (wrapper.clientHeight - scaledH) / 2;
-      } else if (preserveTop) {
-        const currentScale = ref.instance.state.scale || 1;
-        const currentRatio =
-          (ref.instance.state.positionY / currentScale) * nextScale;
-        const minY = wrapper.clientHeight - scaledH;
-        posY = Math.max(minY, Math.min(0, currentRatio));
-      }
-
-      ref.setTransform(posX, posY, nextScale, 0);
-    },
-    [computeFitScale]
-  );
-
-  const handleInit = useCallback(
-    (ref: ReactZoomPanPinchRef) => {
-      transformRef.current = ref;
-      setWrapperEl(ref.instance.wrapperComponent ?? null);
-      // Wait one frame so fonts/paper dimensions settle before measuring fit width
-      window.requestAnimationFrame(() => {
-        applyFit(ref, false);
-      });
-    },
-    [applyFit]
-  );
-
-  // Re-fit when container resizes (only while in Fit mode)
-  useEffect(() => {
-    if (!wrapperEl) return;
-
-    const observer = new ResizeObserver(() => {
-      const ref = transformRef.current;
-      if (!ref) return;
-      const nextFit = computeFitScale(ref);
-      if (nextFit !== null) {
-        fitScaleRef.current = nextFit;
-      }
-      if (isFitModeRef.current) {
-        applyFit(ref, true);
-      }
-    });
-
-    observer.observe(wrapperEl);
-    return () => observer.disconnect();
-  }, [wrapperEl, computeFitScale, applyFit]);
-
-  // Re-fit when paper size changes so width stays cleanly fitted
-  useEffect(() => {
-    const ref = transformRef.current;
-    if (!ref || entries.length === 0) return;
-    const raf = window.requestAnimationFrame(() => {
-      if (isFitModeRef.current) {
-        applyFit(ref, false);
-      }
-    });
-    return () => window.cancelAnimationFrame(raf);
-  }, [options.paperSize, entries.length, applyFit]);
-
-  const handleTransform = useCallback(
-    (
-      ref: ReactZoomPanPinchRef,
-      state: { scale: number; positionX: number; positionY: number }
-    ) => {
-      const nextPct = Math.round(state.scale * 100);
-      setZoomPct((prev) => (prev === nextPct ? prev : nextPct));
-
-      const matchesFit = Math.abs(state.scale - fitScaleRef.current) < 0.015;
-      isFitModeRef.current = matchesFit;
-      setIsFitMode((prev) => (prev === matchesFit ? prev : matchesFit));
-
-      if (syncRafRef.current) return;
-      syncRafRef.current = window.requestAnimationFrame(() => {
-        syncRafRef.current = 0;
-        const wrapper = ref.instance.wrapperComponent;
-        const content = ref.instance.contentComponent;
-        if (!wrapper || !content) return;
-
-        const frames = content.querySelectorAll<HTMLElement>(
-          '[data-sheet-page-index]'
-        );
-        if (frames.length <= 1) return;
-
-        const wrapperTop = wrapper.getBoundingClientRect().top;
-        const scaledGap = 32 * state.scale;
-        let closestIndex = 0;
-        let closestDistance = Number.POSITIVE_INFINITY;
-
-        frames.forEach((frame) => {
-          const rect = frame.getBoundingClientRect();
-          const idx = Number(frame.dataset.sheetPageIndex ?? '0');
-          const distance = Math.abs(rect.top - wrapperTop - scaledGap);
-          if (distance < closestDistance) {
-            closestDistance = distance;
-            closestIndex = idx;
-          }
-        });
-
-        setCurrentPage((prev) => (prev === closestIndex ? prev : closestIndex));
-      });
-    },
-    []
-  );
 
   const handleJumpToPage = useCallback(
     (pageIndex: number) => {
@@ -231,51 +96,20 @@ export const PreviewDesk = memo(function PreviewDesk({
       const clamped = Math.max(0, Math.min(pageIndex, pageCount - 1));
       setCurrentPage(clamped);
 
-      const ref = transformRef.current;
-      const wrapper = ref?.instance.wrapperComponent;
-      const content = ref?.instance.contentComponent;
-      const target = content?.querySelector<HTMLElement>(
+      const scrollEl = scrollRef.current;
+      const target = scrollEl?.querySelector<HTMLElement>(
         `[data-sheet-page-index="${clamped}"]`
       );
-      if (!ref || !wrapper || !content || !target) return;
+      if (!scrollEl || !target) return;
 
-      const { scale, positionX } = ref.instance.state;
-      const contentRect = content.getBoundingClientRect();
+      const containerRect = scrollEl.getBoundingClientRect();
       const targetRect = target.getBoundingClientRect();
-      const unscaledTop = (targetRect.top - contentRect.top) / scale;
-      const scaledH = content.offsetHeight * scale;
-      const minY = Math.min(0, wrapper.clientHeight - scaledH);
-      const nextY =
-        wrapper.clientHeight >= scaledH
-          ? (wrapper.clientHeight - scaledH) / 2
-          : Math.max(minY, Math.min(0, -(unscaledTop * scale) + 32 * scale));
-
-      ref.setTransform(positionX, nextY, scale, 0);
+      const nextTop =
+        scrollEl.scrollTop + (targetRect.top - containerRect.top) - 32;
+      scrollEl.scrollTo({ top: Math.max(0, nextTop), behavior: 'auto' });
     },
     [pageCount]
   );
-
-  const handleZoomOut = useCallback(() => {
-    const ref = transformRef.current;
-    if (!ref) return;
-    isFitModeRef.current = false;
-    setIsFitMode(false);
-    void ref.zoomOut(ZOOM_STEP, 150);
-  }, []);
-
-  const handleZoomIn = useCallback(() => {
-    const ref = transformRef.current;
-    if (!ref) return;
-    isFitModeRef.current = false;
-    setIsFitMode(false);
-    void ref.zoomIn(ZOOM_STEP, 150);
-  }, []);
-
-  const handleZoomFit = useCallback(() => {
-    const ref = transformRef.current;
-    if (!ref) return;
-    applyFit(ref, true);
-  }, [applyFit]);
 
   if (entries.length === 0) {
     return (
@@ -308,38 +142,21 @@ export const PreviewDesk = memo(function PreviewDesk({
 
   return (
     <main className="relative flex-1 min-w-0 min-h-0 flex flex-col bg-canvas overflow-hidden print:block print:min-h-0 print:overflow-visible print:bg-white">
-      <TransformWrapper
-        ref={transformRef}
-        initialScale={1}
-        minScale={MIN_SCALE}
-        maxScale={MAX_SCALE}
-        limitToBounds
-        centerZoomedOut
-        disablePadding
-        wheel={{ activationKeys: ['Control', 'Meta'], step: 0.12 }}
-        trackPadPanning={{ disabled: false, speed: 1, velocityDisabled: true }}
-        panning={{ allowRightClickPan: false, velocityDisabled: false }}
-        pinch={{ allowPanning: true, step: 5 }}
-        doubleClick={{ disabled: true }}
-        onInit={handleInit}
-        onTransform={handleTransform}
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-y-contain px-5 sm:px-8 lg:px-10 pt-8 pb-24 print:overflow-visible print:p-0"
       >
-        <TransformComponent
-          wrapperClass="rzpp-print-wrapper !w-full !h-full print:!block print:!w-full print:!h-auto print:!overflow-visible"
-          contentClass="rzpp-print-content print:!block print:!w-full print:!h-auto print:!transform-none"
-        >
-          <div className="px-5 sm:px-8 lg:px-10 py-8 print:p-0 print:block print:w-full">
-            <PrintablePracticeSheet
-              entries={entries}
-              options={options}
-              strokesByChar={strokesByChar}
-              showAllPages
-              zoomScale={1}
-              onSheetContextMenu={onSheetContextMenu}
-            />
-          </div>
-        </TransformComponent>
-      </TransformWrapper>
+        <div className="mx-auto w-full flex flex-col items-center">
+          <PrintablePracticeSheet
+            entries={entries}
+            options={options}
+            strokesByChar={strokesByChar}
+            showAllPages
+            onSheetContextMenu={onSheetContextMenu}
+          />
+        </div>
+      </div>
 
       {/* Floating Bottom-Center Controls */}
       <div
@@ -419,66 +236,15 @@ export const PreviewDesk = memo(function PreviewDesk({
 
         <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
 
-        {/* Zoom controls: - [percent] + [fit] */}
-        <div className="flex items-center gap-0.5" aria-label="Zoom controls">
-          <button
-            type="button"
-            aria-label="Zoom out"
-            title="Zoom out"
-            disabled={zoomPct <= MIN_SCALE * 100}
-            onClick={handleZoomOut}
-            className="hidden sm:inline-flex h-8 w-7 rounded-full hover:bg-muted items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
-          >
-            <Minus className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-
-          <span
-            aria-live="polite"
-            className="min-w-[38px] text-center text-xs font-medium tabular-nums text-foreground whitespace-nowrap"
-          >
-            {zoomPct}%
-          </span>
-
-          <button
-            type="button"
-            aria-label="Zoom in"
-            title="Zoom in"
-            disabled={zoomPct >= MAX_SCALE * 100}
-            onClick={handleZoomIn}
-            className="hidden sm:inline-flex h-8 w-7 rounded-full hover:bg-muted items-center justify-center text-foreground disabled:opacity-35 transition-colors cursor-pointer disabled:cursor-default shrink-0"
-          >
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            aria-label="Fit to width"
-            title="Fit to width"
-            aria-pressed={isFitMode}
-            onClick={handleZoomFit}
-            className={cn(
-              'h-8 w-8 rounded-full inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ml-0.5',
-              isFitMode
-                ? 'bg-muted text-foreground'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            )}
-          >
-            <Scan className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <span className="h-5 w-px bg-border mx-1 shrink-0" aria-hidden="true" />
-
-        <a
-          href={printHref}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           aria-label="Print sheet"
           title="Print sheet"
+          onClick={onPrint}
           className="h-8 w-8 rounded-full bg-[#A92F25] hover:bg-[#8E261E] active:scale-[0.96] text-white inline-flex items-center justify-center transition-all cursor-pointer shrink-0"
         >
           <Printer className="w-4 h-4" aria-hidden="true" />
-        </a>
+        </button>
       </div>
     </main>
   );

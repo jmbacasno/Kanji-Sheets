@@ -3,6 +3,7 @@ import {
   useDeferredValue,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type MouseEvent,
 } from 'react';
@@ -18,7 +19,6 @@ import {
 import { loadKanjiDataset, loadKanjiStrokes } from '@/data/kanjiDataset';
 import { STARTER_KANJI } from '@/data/presets';
 import { paginatePracticeSheet } from '@/utils/paginatePracticeSheet';
-import { buildPrintUrl } from '@/utils/printUrl';
 import {
   loadLastSession,
   loadSavedSheets,
@@ -331,12 +331,56 @@ export function App() {
     });
   }, []);
 
+  const printCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      printCleanupRef.current?.();
+      printCleanupRef.current = null;
+    };
+  }, []);
+
   const paperDim = PAPER_DIMENSIONS[options.paperSize];
 
-  const mainPrintHref = useMemo(
-    () => buildPrintUrl(selectedChars, options),
-    [selectedChars, options]
+  const handlePrint = useCallback(
+    (customTitle?: string) => {
+      if (selectedEntries.length === 0 && !focusEntry) return;
+      printCleanupRef.current?.();
+
+      const previousTitle = document.title;
+      const nextTitle = (customTitle || options.title).trim();
+      if (nextTitle) {
+        document.title = nextTitle;
+      }
+
+      const restoreTitle = () => {
+        document.title = previousTitle;
+      };
+      const titleTimer = window.setTimeout(restoreTitle, 1000);
+
+      const handleAfterPrint = () => {
+        cleanup();
+      };
+
+      const cleanup = () => {
+        window.clearTimeout(titleTimer);
+        restoreTitle();
+        window.removeEventListener('afterprint', handleAfterPrint);
+        if (printCleanupRef.current === cleanup) {
+          printCleanupRef.current = null;
+        }
+      };
+
+      printCleanupRef.current = cleanup;
+      window.addEventListener('afterprint', handleAfterPrint, { once: true });
+      window.print();
+    },
+    [selectedEntries.length, focusEntry, options.title]
   );
+
+  const handlePrintDefault = useCallback(() => {
+    handlePrint();
+  }, [handlePrint]);
 
   const focusOptions = useMemo(
     () =>
@@ -348,12 +392,6 @@ export function App() {
           }
         : options,
     [focusEntry, options]
-  );
-
-  const focusPrintHref = useMemo(
-    () =>
-      focusEntry ? buildPrintUrl([focusEntry.character], focusOptions) : '',
-    [focusEntry, focusOptions]
   );
 
   const handleLoadStarter = useCallback(() => {
@@ -480,7 +518,7 @@ export function App() {
           pageCount={pages.length}
           resetPageTick={resetPageTick}
           onSheetContextMenu={handleSheetContextMenu}
-          printHref={mainPrintHref}
+          onPrint={handlePrintDefault}
           onLoadStarter={handleLoadStarter}
         />
       </div>
@@ -492,7 +530,7 @@ export function App() {
         totalEntries={selectedChars.length}
         onClose={() => setContextMenu(null)}
         onPreviewSingleSheet={handleOpenFocusSheet}
-        printHref={mainPrintHref}
+        onPrint={handlePrintDefault}
         onMoveKanji={handleMoveChar}
         onRemoveKanji={handleRemoveChar}
       />
@@ -513,7 +551,11 @@ export function App() {
         printableFocus={focusEntry !== null}
         onChangePage={() => {}}
         onClose={() => setFocusEntry(null)}
-        printHref={focusPrintHref}
+        onPrint={() =>
+          handlePrint(
+            focusEntry ? `${focusEntry.character} Practice Sheet` : undefined
+          )
+        }
       />
 
       {/* Subtle Toast */}
